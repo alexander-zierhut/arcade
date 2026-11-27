@@ -1,4 +1,7 @@
-// scripts/level-curve.mjs: the difficulty curve of the 500 fixed levels (2026-11-06, "random tapping must not win").
+// scripts/level-curve.mjs: the difficulty curve of the fixed levels (2026-11-06, "random tapping must not win").
+// 1-500 follow the curve below; everything from 497 on, so all of 501-750 (2026-11-27: players reached 500 and found
+// none of it difficult), has the target of 497-500: a tight deal that needs the belt as a buffer and that neither the
+// tapping bot nor the limited planner wins once.
 // target(id) -> { tier, look, hard: [lo, hi], candidates, hardest, noHidden, fullAllow, spike, lesson }
 //   tier       the structure band of the generator (config.TIERS: plates, kinds, boxes, hidden share)
 //   look       the lookahead of the measuring player (0 random, 2, 4, 6, 8, 12, 16 moves), see generator.hardness

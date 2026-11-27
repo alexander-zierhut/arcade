@@ -1,6 +1,15 @@
 # Plate Loop: status
 
-**Version 0.2.2, beta.** 0.2.2 (late 2026-11-06): buffer levels (plan R29c, parksolver + simsolver: levels without a
+**Version 0.2.3, ready (out of beta since 2026-11-27, Alex's decision).** The save format is unchanged by 0.2.3
+(`levelsVersion` stays 2, key `plateLoop.save`); from now on a change to it needs a migration, never a reset.
+0.2.3 (2026-11-27): players had reached level 500 and reported that none of the 500 was
+really difficult while Endless was (only 15 of the 500 are buffer levels, only 497-500 tight). Added levels 501-750,
+all tight deals (the difficulty-10 recipe, R29d): 280 candidates searched on 16 cores in 70 minutes
+(`scripts/gen-pool.mjs`, about four minutes per level and core), all certified, none ever won by the tapping bot or
+the limited planner; `scripts/pool-to-plan.mjs` kept the 250 hardest different deals by grip (64.2 to 70.4; Alex's
+"9 to 9.5" code has 56) and numbered them mildest first. Levels 1-500 are unchanged. Open: Alex's own verdict on how
+a tight level feels, and all 250 share one recipe (ice + lock + wrap on the two layouts).
+0.2.2 (late 2026-11-06): buffer levels (plan R29c, parksolver + simsolver: levels without a
 one-run-at-a-time solution, certified by guided play on the real belt) at difficulty 10, in the hunt and on the spikes
 from 225 on, the real-time bot stage (R29b) on the top difficulties and the top of the curve, the tight recipe
 (R29d) with the grip ranking at difficulty 10 and 497-500, hidden pieces as a choice at 10, and the lookahead
@@ -10,7 +19,7 @@ Endless ten difficulties with shareable level codes, and added two looks (plain 
 and replays. 0.2.1 (the same evening, after Alex beat a "4.7" first try) changed the measure to lookahead players
 (plan R29: H_k for k = 0 to 16), rebuilt the levels again around deep traps, added the hunt's lookahead setting and
 three deal rules (no front run of three on Hard/Extreme, no pair of one kind, hidden pieces of a different kind).
-`release.json` keeps `"status": "beta"` and `"released": "2026-11-04"`.
+`release.json` has no `status` any more (ready) and keeps `"released": "2026-11-04"`.
 
 ## What is in it
 
@@ -23,6 +32,8 @@ three deal rules (no front run of three on Hard/Extreme, no pair of one kind, hi
 - Solver with `analyze` (the whole position graph: win chance of a random tapper), tick-accurate bot, reverse-play
   generator with a hardness search (`generate({ hardness })`), the ten Endless difficulties (`DIFFICULTY`) and level
   codes (`L7-ABCDE`).
+- **Levels 501-750** (`src/levels/levels-501-750.js`, plan `scripts/level-plans/501-750.json`): tight buffer levels,
+  bot 0, planner 0, sorted by grip. Rebuilding one from the plan takes two to four minutes.
 - **500 fixed levels on a difficulty curve** (`scripts/level-curve.mjs`): levels 1-15 gentle (H under 1.1), the mean
   H above 2 from level 100 on (a random tapper wins one game in a hundred or fewer), every 25th level a spike (the
   hardest of 200 candidates, H 3 to 4.7), nothing hidden from 401 on. Every level solver-solved, bot-certified, with
@@ -48,7 +59,7 @@ three deal rules (no front run of three on Hard/Extreme, no pair of one kind, hi
   Not persisted: a reload loses the recording.
 - Arcade kit integration as before; news entry 0.2.0 (de, en).
 - Tests: `npm test` (node): engine, rules-adversarial, fixes (the two bugs and R13b), gen, gen-adversarial, levels
-  (all 500 validated and not hopeless, a subset re-certified, the curve, the stored hardness, 8 regenerated from the
+  (all 750 validated and not hopeless, a subset re-certified, the curve, the stored hardness, 8 regenerated from the
   tables), layouts, rng. `npm run test:browser`: boot, `ui.spec.js` (incl. the chooser, codes, the new settings rows),
   `scene.spec.js`, real levels, layouts at five viewports.
 

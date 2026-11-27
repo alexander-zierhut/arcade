@@ -17,7 +17,8 @@ const solver = require(src('gen/solver.js'));
 const gen = require(src('gen/generator.js'));
 const bot = require(src('gen/bot.js'));
 require(src('levels/levels-001-100.js'));
-const levels = require(src('levels/levels-101-500.js'));
+require(src('levels/levels-101-500.js'));
+const levels = require(src('levels/levels-501-750.js'));
 
 const SEEDS = [1, 2, 3];
 const EASY_MIN = 0.6, EXTREME_MAX = 0.6;

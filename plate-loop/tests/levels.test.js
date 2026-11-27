@@ -1,9 +1,9 @@
-// tests/levels.test.js: the 500 fixed levels (plan 5.6, 5.7, 7.3 and the 2026-11-06 difficulty curve): valid, solvable,
+// tests/levels.test.js: the 750 fixed levels (plan 5.6, 5.7, 7.3 and the 2026-11-06 difficulty curve): valid, solvable,
 // certified, on schedule, hard where the curve says so, reproducible from the seed tables (src/levels/seeds.js for
-// 1-100, scripts/level-plans/*.json for 101-500) and scripts/level-curve.mjs.
-// Runtime budget: scripts/gen-levels.mjs certifies all 500 levels every time it runs. The suite re-validates all 500
-// (cheap), re-solves and re-certifies a deterministic subset (1-100, every 7th of 101-500, every 25th) and regenerates a
-// fixed sample of 8 levels from the tables (a whole candidate search each).
+// 1-100, scripts/level-plans/*.json for 101-750) and scripts/level-curve.mjs.
+// Runtime budget: the generator scripts certify every level they write. The suite re-validates all 750 (cheap),
+// re-solves and re-certifies a deterministic subset (1-100, every 7th from 101, every 25th) and regenerates a fixed
+// sample of 8 levels of 1-500 from the tables (a whole candidate search each; a tight level of 501-750 takes minutes).
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -20,12 +20,14 @@ const simsolver = require('../src/gen/simsolver.js');
 const gen = require('../src/gen/generator.js');
 const seeds = require('../src/levels/seeds.js');
 const first = require('../src/levels/levels-001-100.js');      // sets PL.levels (1-100); the next file appends 101-500 to it
-const levels = require('../src/levels/levels-101-500.js');
+require('../src/levels/levels-101-500.js');
+const levels = require('../src/levels/levels-501-750.js');      // appends 501-750 (all tight, added 2026-11-27)
+const TOTAL = 750;
 const PL = globalThis.PlateLoop;
 const planDir = path.join(__dirname, '..', 'scripts', 'level-plans');
 const plans = fs.readdirSync(planDir).filter((f) => /^\d+-\d+\.json$/.test(f)).sort().map((f) => JSON.parse(fs.readFileSync(path.join(planDir, f), 'utf8')));
-const plan = [].concat(...plans);                                // entries 101..500 of the plan files
-const table = seeds.concat(plan);                                // the seed table of all 500 levels
+const plan = [].concat(...plans);                                // entries 101..750 of the plan files
+const table = seeds.concat(plan);                                // the seed table of all 750 levels
 const hundred = levels.slice(0, 100);
 
 const INTRO = { hidden: 6, pair: 12, wrap: 18, oneway: 28, ice: 35, lock: 42 };
@@ -63,17 +65,17 @@ function check(level) {
   return certified[level.id];
 }
 
-test('levels: 500 levels, ids 1..500 in order, committed with matching seed tables', () => {
+test('levels: 750 levels, ids 1..750 in order, committed with matching seed tables', () => {
   assert.equal(first.length, 100, 'levels-001-100.js alone holds the first 100');
-  assert.deepEqual(levels.slice(0, 100), first, 'levels-101-500.js appends to them');
-  assert.equal(levels.length, 500);
-  assert.deepEqual(levels.map((l) => l.id), Array.from({ length: 500 }, (_, i) => i + 1));
+  assert.deepEqual(levels.slice(0, 100), first, 'the later files append to them');
+  assert.equal(levels.length, TOTAL);
+  assert.deepEqual(levels.map((l) => l.id), Array.from({ length: TOTAL }, (_, i) => i + 1));
   assert.equal(PL.levels, levels);
-  assert.equal(PL.levelsMeta.count, 500);
+  assert.equal(PL.levelsMeta.count, TOTAL);
   assert.match(PL.levelsMeta.generated, /^\d{4}-\d{2}-\d{2}$/);
   assert.equal(seeds.length, 100);
-  assert.equal(plans.length, 4);
-  assert.equal(plan.length, 400);
+  assert.equal(plans.length, 5);
+  assert.equal(plan.length, TOTAL - 100);
   table.forEach((e, i) => {
     assert.equal(e.id, i + 1);
     assert.equal(levels[i].tier, e.tier, 'level ' + e.id + ' tier follows the seed table');
@@ -84,7 +86,7 @@ test('levels: 500 levels, ids 1..500 in order, committed with matching seed tabl
   });
 });
 
-test('levels: all 500 levels are valid, with exactly 4 pieces per kind, and nothing is hopeless at the start', () => {
+test('levels: all 750 levels are valid, with exactly 4 pieces per kind, and nothing is hopeless at the start', () => {
   for (const level of levels) {
     const layout = layouts[level.layout], label = 'level ' + level.id;
     assert.ok(layout, label + ' layout');
@@ -105,7 +107,7 @@ test('levels: all 500 levels are valid, with exactly 4 pieces per kind, and noth
   }
 });
 
-test('levels: solvable and certified by the tick-accurate bot (1-100, every 7th of 101-500, every 25th)', () => {
+test('levels: solvable and certified by the tick-accurate bot (1-100, every 7th from 101, every 25th)', () => {
   const t0 = Date.now(), ids = levels.filter((l) => l.id <= 100 || (l.id - 101) % 7 === 0 || l.id % 25 === 0).map((l) => l.id);
   assert.ok(ids.length >= 160, 'sample size ' + ids.length);
   for (const id of ids) {
@@ -165,6 +167,24 @@ test('levels: every level follows the difficulty curve (tier, hardness window at
   assert.ok(levels.filter((l) => l.buffer).length >= 12, 'at least a dozen buffer levels (the loop must be used as a buffer)');
 });
 
+test('levels: 501-750 are all tight deals no bot and no limited planner ever won, mildest first by grip', () => {
+  const late = levels.slice(500);
+  assert.equal(late.length, 250);
+  late.forEach((l, i) => {
+    const label = 'level ' + l.id;
+    assert.equal(l.tier, 'extreme', label + ' tier');
+    assert.equal(l.tight, true, label + ' is a tight deal');
+    assert.equal(l.buffer, true, label + ' needs the belt as a buffer');
+    assert.equal(l.bot, 0, label + ': the tapping bot never won it');
+    assert.equal(l.planner, 0, label + ': the limited planner never won it');
+    assert.equal(typeof l.grip, 'number', label + ' carries its grip');
+    if (i > 0) assert.ok(l.grip >= late[i - 1].grip, label + ' is not milder than the level before it');
+  });
+  const floor = Math.min(...levels.slice(496, 500).map((l) => l.grip));
+  assert.ok(late[late.length - 1].grip > floor, 'the last level grips harder than the weakest of 497-500');
+  assert.equal(new Set(late.map((l) => JSON.stringify(l.boxes))).size, 250, 'no two of them are the same deal');
+});
+
 test('levels: the introduction schedule (hidden 6, pairs 12, wraps 18, one-way 28, ice 35, locks 42), nothing before its time', () => {
   for (const level of levels) {
     const mechs = mechsOf(level), label = 'level ' + level.id;
@@ -212,8 +232,8 @@ test('levels: the first levels are small (level 1 nearly trivial, 2-3 short) and
   for (const name of ['ring-2col', 'counter']) assert.ok(hundred.filter((l) => l.layout === name).length >= 30, name + ' is used a lot');
 });
 
-test('levels: the stored hardness is the analyser\'s (12 sampled levels)', () => {
-  for (const id of [1, 20, 60, 100, 150, 222, 275, 300, 350, 420, 475, 500]) {
+test('levels: the stored hardness is the analyser\'s (14 sampled levels)', () => {
+  for (const id of [1, 20, 60, 100, 150, 222, 275, 300, 350, 420, 475, 500, 501, 750]) {
     const level = levels[id - 1], h = gen.hardness(level, layouts[level.layout]);
     assert.ok(Math.abs(h.H - level.hard) < 1e-9, 'level ' + id + ': stored ' + level.hard + ', analysed ' + h.H);
     assert.deepEqual(h.h, level.h, 'level ' + id + ': the stored lookahead numbers');

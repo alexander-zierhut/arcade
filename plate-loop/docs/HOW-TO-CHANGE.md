@@ -58,9 +58,9 @@ object and into `list()`. Slot ids are what levels refer to, so renaming a slot 
 changes the downstream order and can break certified levels: regenerate and re-certify all fixed levels afterwards
 (next section; both plan files and `seeds.js` must still produce certified levels). Design space is 360 x 634 units; `render/layout.js` scales it to the viewport.
 
-## A level (the 500 fixed levels)
+## A level (the 750 fixed levels)
 
-Never edit `src/levels/levels-001-100.js` or `levels-101-500.js` by hand; both are generated and carry a header saying so.
+Never edit `src/levels/levels-001-100.js`, `levels-101-500.js` or `levels-501-750.js` by hand; all are generated and carry a header saying so.
 
 - The difficulty of every level comes from `scripts/level-curve.mjs` (`target(id)`: structure tier, hardness window,
   candidates, `hardest` for the spikes, `noHidden` and `fullAllow` at the top). Change the curve there; the tables only

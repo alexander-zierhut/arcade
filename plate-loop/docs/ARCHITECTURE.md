@@ -10,7 +10,7 @@ a tap to the screen, and where API.md is out of date (the code is the truth).
 
 ```
 engine/   pure state machine: model (parse, validate, hash), rules (R5-R21), belt (per-plate geometry), sim (real-time driver)
-levels/   layouts (belt path + box slots, design units), levels-001-100 + levels-101-500 (frozen data), seeds (table of 1-100)
+levels/   layouts (belt path + box slots, design units), levels-001-100 + levels-101-500 + levels-501-750 (frozen data), seeds (table of 1-100)
 gen/      rng, solver (abstract search + analyze), bot (replays in the real sim), generator (reverse play + modifiers + hardness search + codes), worker (the search thread)
 render/   layout (design units to pixels), sprites (SVG to canvas), scene (draws sim state, animations)
 ui/       strings (de, en), save, input (pointer to box), screens (title, cards, pill)
@@ -41,7 +41,7 @@ engine state; the scene only reads the sim. `src/config.js` is loaded first by e
 | `src/gen/simsolver.js` | `playGuided(level)`: guided play on the real belt (re-plan with parksolver after every tap, follow the plan while taps are accepted); `certifyPlan(level, plan)` replays taps at their sim times (R24); the certificate of buffer levels (plan R29c) |
 | `src/gen/worker.js` | `PL.search.run(msg, post)`: `init` (importScripts of the engine files the page names), `search`, `replay`; the same file is the Web Worker main.js starts for Endless, and the inline fallback |
 | `src/levels/layouts.js` | `PL.layouts['ring-2col']` and `['counter']`: rounded belt path, box slots with mouth side and mouth arc length `s`, neighbours, `pointAt`, `project`, `measure`, `mouths` |
-| `src/levels/levels-001-100.js` | `PL.levels` = levels 1-100, generated, frozen. `levels-101-500.js` appends 101-500 (`PL.levels = PL.levels.concat([...])`, `PL.levelsMeta.count = 500`); `index.html` loads both in that order |
+| `src/levels/levels-001-100.js` | `PL.levels` = levels 1-100, generated, frozen. `levels-101-500.js` appends 101-500 and `levels-501-750.js` appends 501-750 (`PL.levels = PL.levels.concat([...])`, `PL.levelsMeta.count` = the count so far, 750 at the end); `index.html` loads both in that order |
 | `src/levels/seeds.js` | `PL.seeds`: the seed table of levels 1-100 (id, tier, seed, allow, layout). Levels 101-500 have `scripts/level-plans/*.json` instead (id, tier, allow, layout, seed, note). Every level carries `hard` (its H) |
 | `scripts/level-curve.mjs` | `target(id)`: the difficulty curve of the 500 levels (structure tier, H window, candidates, `hardest` spikes, `noHidden`, `fullAllow`); used by the generator script and the level tests |
 | `scripts/gen-levels.mjs` | regenerates all 500 levels from the tables and the curve (a candidate search per level, about 25 minutes), writes both level files and both tables (tier and bumped seed written back); `--range 401-500` one range written, `--only 301-400` a dry run. `scripts/analyze-levels.mjs` prints the hardness of the committed levels |

@@ -1,8 +1,7 @@
 # Plate Loop: release checklist
 
-Run from the repo root (`arcade/`) unless noted. The game is in beta: `release.json` has `"status": "beta"` and the
-selector lists it in the beta section. Keep it until the suites and a real phone say otherwise (GAME-SPEC 15);
-switching to ready means removing that line.
+Run from the repo root (`arcade/`) unless noted. The game is ready (out of beta since 0.2.3, 2026-11-27): `release.json`
+has no `status`, the selector lists it with the ready games, and a player's saved progress must survive every release.
 
 1. **Bump the version.** `node scripts/bump-version.mjs plate-loop x.y.z` sets `package.json`, `package-lock.json`, the
    `Arcade.init` line in `index.html`, `VERSION` in `src/config.js` and the fallback literal in `src/ui/strings.js`, then
@@ -13,7 +12,7 @@ switching to ready means removing that line.
 3. **Status.** Update `plate-loop/docs/STATUS.md`: version, what changed, known gaps.
 4. **Levels** (only if rules, belt, sim, layouts or the generator changed, or a table row changed). Regenerate
    (`node scripts/gen-levels.mjs`, `--legacy` for 1-100), review the data diff, optionally `node scripts/tune-levels.mjs`
-   to refresh `docs/levels-tuning.md`. `npm test` re-certifies a subset; the generator run certifies all 500.
+   to refresh `docs/levels-tuning.md`. `npm test` re-certifies a subset; the generator run certifies every level it writes. Levels 501-750 are tight deals (minutes each): search them on every core with `node scripts/gen-pool.mjs --id 501 --count 280 --seed <first seed> --out .pool/501-750.jsonl`, then `node scripts/pool-to-plan.mjs --pool .pool/501-750.jsonl --range 501-750` keeps the 250 hardest by grip and writes the plan and the level file.
 5. **Tests.** `cd plate-loop && npm test && npm run test:browser`, then the root `npm test` (builds the site, boots every
    game, checks the kit and the spec) and `node scripts/check-storage.mjs`. The browser suite writes
    `tests/browser/artifacts/game-play.png` and creates `docs/preview/game-play.png` only when it is missing (set
@@ -26,11 +25,11 @@ switching to ready means removing that line.
    test:browser`) when the look changed, then commit both PNGs. App icons, if the icon changed: `node plate-loop/scripts/icons.js`.
 7. **Package.** `plate-loop/scripts/release.sh` (a thin wrapper around `scripts/release.mjs`) builds `plate-loop/dist/`
    and the zip in `plate-loop/release/` from the file list in `release.json`: `index.html`, `news.js`, `shared`,
-   `manifest.webmanifest`, `src` (whole, including the 500 levels and `seeds.js`), `assets/sprites/*.svg`,
+   `manifest.webmanifest`, `src` (whole, including the 750 levels and `seeds.js`), `assets/sprites/*.svg`,
    `assets/icons`, and `favicon.svg` copied to the root. Both folders are ignored by git. Serve `dist/` and boot it once.
 8. **`release.json`.** `"released": "YYYY-MM-DD"` is the date the game went live (the selector shows "New!" for two
    weeks from it): it currently says 2026-11-04, set it to the real go-live day when the game first ships.
-   `"status": "beta"` stays until the real-phone test (Android, 360 x 678 class) and the suites are clean; then delete the line.
+   There is no `"status"` line: the game is ready.
 9. **Commit and deploy.** Commit as usual, push; CI runs the unit and browser suites per changed game,
    `check-versions` and `check-storage`. Deploy with the repo's `scripts/deploy.sh` / the pipeline. Afterwards open the
    live URL, check the title shows the new version, the changelog card opens once, and the selector card shows the OG

@@ -4,8 +4,9 @@ Game 4 of the arcade (`https://arcade.alzlper.com/plate-loop/`). A sushi conveyo
 belt, boxes stand around it, and you tap boxes so that four of a kind end up in one box before the belt jams.
 No boosters, no undo, no lives. The idea is a remake of the mechanic behind *Loop Sort*, re-themed.
 
-Status: **0.2.0, beta** (see [docs/STATUS.md](docs/STATUS.md)). Released as 0.1.0 on 2026-11-04; 0.2.0 rebuilds all
-500 levels much harder, adds ten Endless difficulties with shareable level codes, plain graphics and a stream belt.
+Status: **0.2.3, ready** (out of beta since 2026-11-27, see [docs/STATUS.md](docs/STATUS.md)). Released as 0.1.0 on
+2026-11-04; 0.2.0 rebuilt all 500 levels much harder and added ten Endless difficulties with shareable level codes,
+plain graphics and a stream belt; 0.2.3 added levels 501-750. A ready game must migrate its save, never reset it.
 
 ## How it plays
 
@@ -22,7 +23,7 @@ Status: **0.2.0, beta** (see [docs/STATUS.md](docs/STATUS.md)). Released as 0.1.
   key under it.
 - Twists, introduced one by one: hidden pieces (cloche), bound pairs, wrapped boxes (cloth), frozen boxes (ice),
   locked boxes with a key on a piece (shutter), one-way boxes.
-- Modes: 500 fixed levels (progress = highest cleared; a gentle start, a steep middle, a spike every 25 levels built
+- Modes: 750 fixed levels (501-750 are all tight deals, the difficulty-10 recipe, mildest first; progress = highest cleared; a gentle start, a steep middle, a spike every 25 levels built
   of deep traps, nothing hidden at the top), and Endless (difficulty 1 to 10, optional "no luck" = nothing hidden,
   forced from 9 on; hardness is measured on players who look 0 to 16 moves ahead, the hunt lets you pick; the
   score is the streak of cleared generated levels). The generator searches up to 20 s for a level of the wanted
@@ -68,12 +69,12 @@ From the repo root, `npm test` also builds the site and boots this game (`BOOT` 
 index.html  news.js  manifest.webmanifest  release.json  package.json   what the arcade reads
 shared/                      symlink to ../shared (the arcade kit; never edited here)
 src/                         the game, see docs/ARCHITECTURE.md
-src/levels/                  layouts.js, levels-001-100.js + levels-101-500.js (generated data), seeds.js (seed table of 1-100)
+src/levels/                  layouts.js, levels-001-100.js + levels-101-500.js + levels-501-750.js (generated data), seeds.js (seed table of 1-100)
 src/gen/                     rng, solver (+ analyze), bot, generator (+ hardness, codes), worker.js (the Endless search thread)
 assets/sprites/*.svg         the art, drawn to docs/ART.md; assets/icons/ the app icons and og-image.png
 tests/                       node suites, tests/browser/ (static server, run.js, ui.spec.js, scene.spec.js, render check page)
 scripts/                     gen-levels.mjs, level-curve.mjs, analyze-levels.mjs and tune-levels.mjs (level data, dev only),
-                             level-plans/*.json (seed table of 101-500), render-svg.js (contact sheets, SVG lint), icons.js, release.sh
+                             level-plans/*.json (seed table of 101-750), gen-pool.mjs + pool-to-plan.mjs (the search on every core for 501-750), render-svg.js (contact sheets, SVG lint), icons.js, release.sh
 docs/                        API.md (module contract), ART.md (sprite spec), ARCHITECTURE.md, HOW-TO-CHANGE.md,
                              RELEASE.md, STATUS.md, levels-tuning.md (generated report), preview/ (screenshots)
 ```
