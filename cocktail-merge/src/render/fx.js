@@ -31,7 +31,7 @@
   function reduced() {
     try { if (!mq && root.matchMedia) mq = root.matchMedia('(prefers-reduced-motion: reduce)'); return !!(mq && mq.matches); } catch (e) { return false; }
   }
-  function keyColor(t) { var T = CM.config && CM.config.TIERS && CM.config.TIERS[t]; return (T && T.color) || '#FFFFFF'; }
+  function keyColor(t) { var T = CM.config && CM.config.TIERS && CM.config.TIERS[t]; return CM.skin ? CM.skin.color(t) : ((T && T.color) || '#FFFFFF'); }
   function pool(n, make) { var a = [], i; for (i = 0; i < n; i++) a.push(make()); return a; }
   function take(arr, st) { var o = arr[st.i]; st.i = (st.i + 1) % arr.length; o.on = true; return o; }   // oldest recycled
 
@@ -113,7 +113,8 @@
   }
   function ring(x, y, r, col, t0) { var o = take(rings, st.r); o.x = x; o.y = y; o.r = r; o.col = col; o.t0 = t0; }
   function burst(tier, X, Y, t, rank) {   // the drink's particles (id), as many as its size says (rank, default the id)
-    var defs = (CM.art && CM.art.tiers && CM.art.tiers[tier] && CM.art.tiers[tier].particles) || [{ shape: 'circle', color: keyColor(tier) }];
+    var pn = CM.art && (CM.art.painter ? CM.art.painter(tier) : (CM.art.tiers && CM.art.tiers[tier]));   // the current look's painter
+    var defs = (pn && pn.particles) || [{ shape: 'circle', color: keyColor(tier) }];
     var n = Math.min(v('PARTICLES_MAX', 26), v('PARTICLES_BASE', 8) + v('PARTICLES_PER_TIER', 2) * (rank || tier)), i, p, d, a, sp;
     if (reduced()) n = Math.ceil(n / 2);
     if (CM.app && CM.app.ctx && CM.app.ctx.lowFx) n = Math.ceil(n / 2);
@@ -236,7 +237,7 @@
     bodies.delete(e.a); bodies.delete(e.b);
     burst(9, p.X, p.Y - rpx(e.x, e.y, r9), t);
     ring(e.x, e.y, r9, keyColor(9), t); ring(e.x, e.y, r9, '#FFD23F', t + 80);
-    text(2, 'Fiesta!', '', p.X, p.Y - 2.2 * rpx(e.x, e.y, r9), v('FIESTA_PX', 34) * k, t);
+    text(2, CM.skin ? CM.skin.text('burst') : 'Fiesta!', '', p.X, p.Y - 2.2 * rpx(e.x, e.y, r9), v('FIESTA_PX', 34) * k, t);
     if (e.points > 0) text(0, '+' + e.points, '', p.X, p.Y - 1.2 * rpx(e.x, e.y, r9), Math.max(13, 16 * k), t);
     confetti(v('FIESTA_CONFETTI', 80), view.Z * p.X + view.Tx, view.Z * p.Y + view.Ty - 40 * k, -Math.PI * 0.85, -Math.PI * 0.15, 300 * k, 750 * k, t);
     shake(8);

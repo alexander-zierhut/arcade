@@ -274,7 +274,8 @@ test('botAim: prefers a same-tier target and stays inside the aim bounds', funct
 // ---------- 45 / 46. Saves ----------
 test('45 normalizeSave: garbage yields defaults; valid values preserved', function () {
   var D = { v: 1, best: 0, bestTier: 1, muted: false, ambience: false, music: true, showNumbers: false,
-            relaxed: true, lowGfx: false, wins: 0, discovered: 0, mode: 'easy', bests: { easy: 0, normal: 0, hard: 0 } };
+            relaxed: true, lowGfx: false, wins: 0, discovered: 0, look: null, looks: { winter: { found: 0, wins: 0 } }, mode: 'easy',
+            bests: { easy: 0, normal: 0, hard: 0 } };
   assert.deepStrictEqual(save.normalizeSave('{'), D);
   assert.deepStrictEqual(save.normalizeSave(null), D);
   assert.deepStrictEqual(save.normalizeSave({ best: -5 }), D);

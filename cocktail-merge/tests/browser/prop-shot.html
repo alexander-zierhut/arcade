@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Prop shot</title>
+<!-- Review harness for the winter scene's props (docs/amendments/winter.md, section 5). Opened by
+     tests/browser/prop-shot.js via file://?files=src/art/winter/prop-hut.js,... Draws every prop the files registered
+     in CM.art.wprops at three sizes, each variant, on the night scene's sky and snow, with its box and its lights. -->
+<style>
+  html, body { margin: 0; background: #20283A; font: 700 13px/1.3 system-ui, sans-serif; color: #E9EEF7; }
+  .row { padding: 12px; }
+  canvas { display: block; border-radius: 8px; }
+  .cap { opacity: .85; margin-top: 6px; }
+  .bad { color: #FF8A8A; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="../../src/config.js"></script>
+<script src="../../src/art/glass.js"></script>
+<script>
+(function () {
+  'use strict';
+  var CM = window.CM, art = CM.art;
+  var q = new URLSearchParams(location.search), files = (q.get('files') || '').split(',').filter(Boolean);
+  var REPORT = window.REPORT = { props: [], errors: [] };
+  window.addEventListener('error', function (e) { REPORT.errors.push(String(e.message || e) + ' (' + (e.filename || '').split('/').pop() + ':' + e.lineno + ')'); });
+  art.wprops = art.wprops || {};
+  function load(i) {
+    if (i >= files.length) { run(); return; }
+    var s = document.createElement('script'); s.src = '../../' + files[i];
+    s.onload = function () { load(i + 1); }; s.onerror = function () { REPORT.errors.push('could not load ' + files[i]); load(i + 1); };
+    document.body.appendChild(s);
+  }
+  /** Pixels the prop paints outside its box (x 0..w, y -h..0), measured on a transparent canvas. */
+  function outside(p, w, h, o) {
+    var m = 60, c = document.createElement('canvas'), x, d, i, j, n = 0, W, H;
+    c.width = W = Math.ceil(w + 2 * m); c.height = H = Math.ceil(h + 2 * m); x = c.getContext('2d');
+    x.translate(m, m + h); p.paint(x, w, h, o);
+    d = x.getImageData(0, 0, W, H).data;
+    for (j = 0; j < H; j++) for (i = 0; i < W; i++) if (d[(j * W + i) * 4 + 3] > 24 && (i < m - 2 || i > m + w + 2 || j < m - 2 || j > m + h + 2)) n++;
+    return n;
+  }
+  function run() {
+    var rootEl = document.getElementById('root'), names = Object.keys(art.wprops).sort();
+    if (!names.length) REPORT.errors.push('no prop registered in CM.art.wprops');
+    names.forEach(function (name) {
+      var p = art.wprops[name], rep = { name: name }, row = document.createElement('div'), cap = document.createElement('div');
+      row.className = 'row'; cap.className = 'cap'; rootEl.appendChild(row);
+      try {
+        if (!p || typeof p.paint !== 'function') throw new Error('CM.art.wprops.' + name + '.paint is missing');
+        var aspect = p.aspect || 1, nv = p.variants || 1, sizes = [210, 110, 52], W = 1400, H = 330, c = document.createElement('canvas'), x, gr, cx = 30, v, k, out = 0, nl = 0;
+        c.width = W; c.height = H; x = c.getContext('2d');
+        gr = x.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#0E1A36'); gr.addColorStop(0.78, '#2B4272'); gr.addColorStop(0.781, '#DCE8F4'); gr.addColorStop(1, '#F4F8FC');
+        x.fillStyle = gr; x.fillRect(0, 0, W, H);
+        for (k = 0; k < sizes.length; k++) for (v = 0; v < nv; v++) {
+          var h = sizes[k], w = h * aspect, o = { variant: v, seed: 7 + v }, gy = H * 0.78 + 14;
+          if (cx + w > W - 20) continue;
+          x.save(); x.translate(cx, gy); p.paint(x, w, h, o); x.restore();
+          if (p.lights) (p.lights(w, h, o) || []).forEach(function (l) {
+            nl++; x.beginPath(); x.arc(cx + l[0], gy + l[1], Math.max(1.2, l[2] || 2), 0, Math.PI * 2); x.fillStyle = l[3] || '#FFE08A'; x.fill();
+          });
+          x.setLineDash([5, 4]); x.strokeStyle = 'rgba(255,120,140,0.7)'; x.lineWidth = 1; x.strokeRect(cx + 0.5, gy - h + 0.5, w, h); x.setLineDash([]);
+          out = Math.max(out, outside(p, w, h, o));
+          cx += w + 26;
+        }
+        row.appendChild(c);
+        rep.outside = out; rep.lights = nl; rep.aspect = aspect; rep.variants = nv; rep.ok = out < 40;
+        cap.textContent = name + ': aspect ' + aspect + ', ' + nv + ' variant(s), ' + nl + ' light spots drawn as plain dots' + (rep.ok ? '' : '  PAINTS OUTSIDE ITS BOX (' + out + ' px)');
+        if (!rep.ok) cap.className += ' bad';
+      } catch (e) { rep.error = String(e && e.stack || e); cap.textContent = 'ERROR: ' + rep.error; cap.className += ' bad'; }
+      row.appendChild(cap); REPORT.props.push(rep);
+    });
+    document.body.setAttribute('data-done', '1');
+  }
+  load(0);
+})();
+</script>
+</body>
+</html>

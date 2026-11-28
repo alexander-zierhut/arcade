@@ -67,17 +67,17 @@
     c.width = Math.round(w * d); c.height = Math.round(h * d);
     try { if (CM.art && CM.art.paintIcon) CM.art.paintIcon(c, t, state); } catch (e) { warn(e); }
   }
-  function everMask() {
-    var s = save(), g = app().game, m = (s.discovered | 0);
-    if (current !== 'title' && g) m |= (g.runMask | 0);
-    return m;
-  }
+  function sk() { return CM.skin || { text: function () { return ''; }, is: function () { return false; }, key: function () { return 'summer'; }, wins: function (s) { return (s && s.wins) | 0; } }; }
+  function everMask() { return ui.everMask ? ui.everMask(sk().key(), current !== 'title') : (save().discovered | 0); }   // the current look's collection
   function runScore(d) { var r = d && d.run; return (r && r.game && (r.game.score | 0)) || 0; }
   function playScore(d) { var g = app().game; return (d && typeof d.score === 'number') ? d.score : (g ? g.score | 0 : 0); }
 
   // ---------- builders ----------
   function buildSettings(box) {
-    SETTINGS.forEach(function (s) {
+    var rows = SETTINGS.slice(), sw = (CM.skin && CM.skin.switches) ? CM.skin.switches() : [];
+    // one switch per special look (docs/amendments/winter.md), before Performance mode: data-key "look:<key>", CM.skin answers
+    sw.forEach(function (l) { rows.splice(rows.length - 1, 0, ['look:' + l.key, l.label, l.note]); });
+    rows.forEach(function (s) {
       var b = doc.createElement('button');
       b.type = 'button'; b.className = 'switch-row'; b.setAttribute('role', 'switch'); b.setAttribute('data-key', s[0]);
       var l = doc.createElement('span'); l.textContent = s[1];
@@ -88,7 +88,7 @@
   }
   function refreshSettings() {
     var s = save(); qa('.switch-row').forEach(function (b) {
-      var key = b.getAttribute('data-key'), inv = key === 'muted', v = s[key];
+      var key = b.getAttribute('data-key'), inv = key === 'muted', v = key.indexOf('look:') === 0 ? sk().is(key.slice(5)) : s[key];
       if (typeof v !== 'boolean') v = key === 'music';
       b.setAttribute('aria-checked', (inv ? !v : v) ? 'true' : 'false');
     });
@@ -96,42 +96,12 @@
   }
   function toggle(key) {
     var s = save(), cur = s[key];
+    if (key.indexOf('look:') === 0) { if (handlers.onToggleLook) { try { handlers.onToggleLook(key.slice(5), !sk().is(key.slice(5))); } catch (e) { warn(e); } } refreshSettings(); return; }
     if (typeof cur !== 'boolean') cur = key === 'music';
     call(TOGGLE[key], !cur);
     refreshSettings();
   }
-  // Collection: one card per tier, styled like the art contact sheet (owner request): a header with the tier
-  // number, the name and the key colour, and a sand-coloured body with the cocktail standing on its shadow.
-  function dark(hex) {   // relative luminance of a #rrggbb colour below 0.45 -> light text on the badge
-    if (!hex || hex.length < 7) return false;
-    var r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
-    return (0.299 * r + 0.587 * g + 0.114 * b) / 255 < 0.45;
-  }
-  function fillCollection(box) {
-    var g = app().game, ever = everMask(), run = (current === 'title' || !g) ? ever : (g.runMask | 0), t, i, n = 0;
-    var tiers = (CM.config && CM.config.TIERS) || [], L = ladder(), hardOnly = cfg().RULES && cfg().RULES.LADDER;
-    while (box.firstChild) box.removeChild(box.firstChild);
-    for (i = 0; i < L.length; i++) {
-      t = L[i];
-      var b = 1 << (t - 1), known = !!(ever & b), tier = tiers[t] || {};
-      var card = doc.createElement('div'), head = doc.createElement('div'), num = doc.createElement('span'),
-        label = doc.createElement('span'), body = doc.createElement('div'), c = doc.createElement('canvas');
-      card.className = 'coll-card' + (known ? '' : ' unknown');
-      head.className = 'coll-head'; num.className = 'coll-num'; label.className = 'coll-name'; body.className = 'coll-body';
-      num.textContent = String(i + 1);
-      // an undiscovered drink that only Hard's ladder has says where to find it instead of ???
-      label.textContent = known ? name(t) : (hardOnly && hardOnly.indexOf(t) < 0 ? 'Hard mode' : '???');
-      // the key colour is the badge background (owner: saves header space); the jug also shows its yellow accent
-      num.style.background = known ? (tier.color || '#999') : '#B9A98C';
-      num.style.color = known && dark(tier.color) ? '#FFF8E1' : '#3A2A12';
-      if (known && tier.accent) num.style.boxShadow = '0 0 0 2px ' + tier.accent;
-      head.appendChild(num); head.appendChild(label);
-      body.appendChild(c); card.appendChild(head); card.appendChild(body); box.appendChild(card);
-      icon(c, 96, 96, t, !known ? 'none' : (run & b) ? 'run' : 'earlier');
-    }
-    for (i = 0; i < L.length; i++) if (ever & (1 << (L[i] - 1))) n++;
-    setText('.js-collected', null, n + ' of ' + L.length + ' cocktails discovered');
-  }
+  function fillCollection(box) { if (ui.fillCollection) ui.fillCollection(box, { title: current === 'title' }); }   // ui/collection.js
   function fillHowto() {
     var lines = coarse() ? HOWTO_TOUCH : HOWTO_DESK;
     qa('.js-howto').forEach(function (box) {
@@ -165,7 +135,7 @@
     var s = save(), run = d.run || null, has = !!(run && run.game), el = sec('title'), tag = $('tag-text');
     if (tag) tag.textContent = cfg().DEDICATION || cfg().DEDICATION_FALLBACK || 'For you, with love.';
     if ($('logo-title') && cfg().GAME_TITLE) $('logo-title').textContent = cfg().GAME_TITLE;
-    if ($('logo-sub') && cfg().GAME_SUBTITLE) $('logo-sub').textContent = cfg().GAME_SUBTITLE;
+    if ($('logo-sub') && cfg().GAME_SUBTITLE) $('logo-sub').textContent = (CM.skin && CM.skin.subtitle()) || cfg().GAME_SUBTITLE;
     show(el.querySelector('[data-act="continue"]'), has);
     show(el.querySelector('[data-act="newgame"]'), has);
     show(el.querySelector('[data-act="play"]'), !has);
@@ -177,7 +147,7 @@
       modes.forEach(function (m) { if (bestOf(m) > 0) parts.push(['text', ' '], ['span', (n++ ? '\u00B7 ' : '') + fmt(bestOf(m)) + ' ' + modeName(m)]); });   // a span per table: the line wraps between tables
       if (n) parts.push(['br', '']); else parts[0][1] = 'Best: 0 \u00B7 ';
       parts.push(['span', 'Highest: ' + name(s.bestTier || 1)]);
-      if ((s.wins | 0) > 0) parts.push(['br', ''], ['b', 'Sangrias mixed: ' + fmt(s.wins)]);
+      if (sk().wins(s) > 0) parts.push(['br', ''], ['b', (sk().text('wins') || 'Sangrias mixed') + ': ' + fmt(sk().wins(s))]);   // this look's own wins
       parts.forEach(function (p) { var n = p[0] === 'text' ? doc.createTextNode(p[1]) : doc.createElement(p[0]); if (p[0] !== 'text') n.textContent = p[1]; st.appendChild(n); });
     }
     setCredit(null);
@@ -212,7 +182,8 @@
   function fillWin(d) {
     var el = sec('win'), c = $('win-jug-c'), art = CM.art;
     fillScores(el, d);
-    if (root.Arcade) root.Arcade.share.set({ line: 'Sangria Verde mixed! Score ' + fmt(playScore(d)) + ' on ' + modeName(modeOf(d)) });
+    setText('.win-title', el, sk().text('winTitle') || 'Sangria Verde!'); setText('.js-win-line', el, sk().text('winLine') || 'You mixed the ultimate pitcher!');
+    if (root.Arcade) root.Arcade.share.set({ line: (sk().text('shareWin') || 'Sangria Verde mixed!') + ' Score ' + fmt(playScore(d)) + ' on ' + modeName(modeOf(d)) });
     if (!c || !art || !art.paintTier) return;
     var w = 120, h = 150, dd = dpr(), ctx;
     c.style.width = w + 'px'; c.style.height = h + 'px'; c.width = w * dd; c.height = h * dd;
@@ -279,6 +250,7 @@
     qa('#ov-mode [data-mode]').forEach(function (b) {
       var m = b.getAttribute('data-mode'), best = bestOf(m), line = b.querySelector('.js-mode-best');
       if (line) line.textContent = best > 0 ? 'Best ' + fmt(best) : 'No score yet';
+      if (m === 'hard' && b.querySelector('.js-hard-note')) b.querySelector('.js-hard-note').textContent = 'Like Normal, plus the ' + name(10) + ': one more drink before the ' + (sk().text('top') || 'jug');
       b.classList.toggle('btn-primary', m === last); b.classList.toggle('btn-secondary', m !== last);
       if (m === last) b.setAttribute('data-primary', ''); else b.removeAttribute('data-primary');
     });
@@ -446,4 +418,10 @@
   /** armRestart(): arms the Pause card's Restart button (the app's R-key path; the card shows the arm). */
   ui.armRestart = function () { var b = sec('pause') && sec('pause').querySelector('[data-act="restart"]'); if (b && armedBtn !== b) arm(b); };
   ui.refreshSettings = refreshSettings;
+  /** refreshSkin(): the look changed while an overlay is up: its drinks, names and texts are filled again. */
+  ui.refreshSkin = function () {
+    try { if (current === 'title') { fillTitle(data); fitTitle(); } else if (current === 'pause') fillPause(data); else if (current === 'win') fillWin(data); else if (current === 'over') fillOver(data); } catch (e) { warn(e); }
+    if (sheet === 'collection') fillCollection(sec('collection').querySelector('.js-collection'));
+    refreshSettings();
+  };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

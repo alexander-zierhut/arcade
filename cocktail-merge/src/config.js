@@ -107,6 +107,42 @@
       { id: 10, key: 'punch', name: 'Pineapple Punch', radius: 10.7, points: 125, color: '#FFA62B', accent: '#2E9E4F' }
     ],
 
+    // The looks (docs/amendments/winter.md, section 4). The base look, 'summer', is the beach bar with the cocktails of
+    // TIERS and is always there. Every entry of LOOKS is a special look: it has a SEASON in which it is on by itself
+    // (FROM and TO as [month, day], every year; FIRST = [year, month, day] lets its first season begin early), its own
+    // drinks (TIERS by tier id: what the look calls a tier and its colours; radii, points and ids never change), its
+    // own collection, its texts (TEXT; a missing one falls back to the base look's in src/skin.js) and its art
+    // (CM.art[key] = painters by tier id, CM.art[key + 'Scene'] = table, roof, background). Adding an Easter look is
+    // one more entry here plus its art and a body.skin-<key> block of CSS; nothing else knows the looks by name.
+    // What a player found and chose per look is stored under LOOKS_KEY, next to the save (ui/storage.js).
+    LOOKS_KEY: 'cocktailMerge.v1.looks',
+    LOOKS: [
+      {
+        key: 'winter', SEASON: { FROM: [12, 1], TO: [1, 15], FIRST: [2026, 11, 28] },
+        LABEL: 'Winter look', NOTE: 'by itself from 1 Dec to 15 Jan', SUBTITLE: 'Winter Market',
+        ICE: true,                                              // a pale, cold table: blue shadows, a dark danger line
+        GLOW: { 8: 'rgba(255,190,110,0.55)', 9: 'rgba(255,210,63,0.6)' },   // baked glow: the flame's warmth, the kettle's gold
+        TEXT: {
+          collection: 'Winter drinks', drinks: 'winter drinks', winTitle: 'Glühweinkessel!', winLine: 'You filled the big Glühwein kettle!',
+          another: 'Another kettle!', wins: 'Kettles filled', shareWin: 'Glühweinkessel filled!', newDrink: 'NEW DRINK: ',
+          burst: 'Prost!', top: 'kettle', theme: '#16233F', page: '#16233F'
+        },
+        TIERS: [
+          null,
+          { name: 'Eierlikör', color: '#FFC93C' },
+          { name: 'Grog', color: '#C7772A' },
+          { name: 'Glühwein', color: '#C2183A' },
+          { name: 'Weißer Glühwein', color: '#DDE27A' },                    // `soft`: the name with soft hyphens (U+00AD), for narrow labels
+          { name: 'Heiße Schokolade', color: '#8A5636' },
+          { name: 'Heißer Aperol', color: '#FF7A1A' },
+          { name: 'Eierpunsch', color: '#3B8FD9' },
+          { name: 'Feuerzangenbowle', soft: 'Feuerzangen\u00ADbowle', color: '#8E44AD' },
+          { name: 'Glühweinkessel', soft: 'Glühwein\u00ADkessel', color: '#0F7A4F', accent: '#FFD23F' },
+          { name: 'Bratapfelpunsch', soft: 'Bratapfel\u00ADpunsch', color: '#A8C84E' }
+        ]
+      }
+    ],
+
     // 3.1 / 3.2 projection and layout.
     VIEW: {
       S_FAR: 0.72, TABLE_FILL: 0.96, C_NEAR_MIN: 0.85, C_NEAR_MAX: 0.98, STAGE_ASPECT: 0.62,

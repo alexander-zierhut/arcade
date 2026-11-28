@@ -41,6 +41,7 @@
   // Picks a scene for the title (never the one shown last) and starts loading it; done(ok) once settled.
   function pickBackground(done) {
     var c = ctx(), bg = CM.art && CM.art.backgrounds;
+    if (CM.skin && CM.skin.special()) bg = null;             // a special look draws its own scene: no picture is picked or loaded
     if (!bg || typeof bg.pick !== 'function') { if (done) done(false); return; }
     var prev = c.attractBgKey || c.playBgKey || null;
     c.attractBgKey = CM.app.guard('backgrounds', bg.pick, prev, Math.random()) || null;

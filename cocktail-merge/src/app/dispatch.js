@@ -15,6 +15,8 @@
 
   var lastBestWriteMs = -1e9;
 
+  // A discovery goes to the collection of the look that is on (docs/amendments/winter.md, 4).
+  function credit(s, bits) { if (CM.skin) CM.skin.credit(s, bits); else s.discovered = (s.discovered | bits) & 0x3FF; }
   function ctx() { return CM.app.ctx; }
   function guard(name, fn) { return CM.app.guard.apply(null, arguments); }
   function storage() { return CM.ui && CM.ui.storage; }
@@ -32,7 +34,8 @@
     guard('storage', function () {
       st.saveRun({
         v: 1, rulesVersion: C.RULES_VERSION, game: CM.game.snapshot(g),
-        meta: { bestAtRunStart: c.bestAtRunStart, newBestShown: c.newBestShown, bgKey: c.playBgKey }
+        meta: { bestAtRunStart: c.bestAtRunStart, newBestShown: c.newBestShown, bgKey: c.playBgKey,
+          skin: c.runSkinMixed ? 'mixed' : (CM.skin ? CM.skin.key() : 'summer') }   // which look the run's drinks were discovered in
       });
     });
   }
@@ -78,7 +81,7 @@
           case 'discover':
             hudDirty = true;
             if (s) {
-              s.discovered = (s.discovered | (1 << (e.tier - 1))) & 0x3FF;
+              credit(s, 1 << (e.tier - 1));
               s.bestTier = higher(s.bestTier, e.tier);
               wroteSave = true;
             }
@@ -91,8 +94,8 @@
       }
       trackBest(g);
       if (hasWin && s) {                         // saved synchronously on the event (5.7, 2.11)
-        s.wins += 1;
-        s.discovered = (s.discovered | (1 << (g.rules.TOP - 1))) & 0x3FF;
+        s.wins += 1; if (CM.skin) CM.skin.won(s);              // the total, and the current look's own count
+        credit(s, 1 << (g.rules.TOP - 1));
         s.bestTier = higher(s.bestTier, g.rules.TOP);
         CM.game.recordScore(s, g.mode, g.score);
         writeSave();

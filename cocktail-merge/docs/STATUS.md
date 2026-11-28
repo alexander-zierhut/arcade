@@ -1,7 +1,38 @@
 # Status
 
-Version 1.2.0, 2026-11-01. Ready (listed in the selector's first section). The game's design, architecture and
+Version 1.3.0, 2026-11-28. Ready (listed in the selector's first section). The game's design, architecture and
 the way to change it are in `DESIGN.md`, `ARCHITECTURE.md` and `HOW-TO-CHANGE.md`; `RELEASE.md` is the checklist.
+
+## What changed in 1.3.0 (the winter look, looks as a list)
+
+From 1 December to 15 January (the first time from 28 November 2026) the game wears a winter look by itself: ten
+winter drinks from a German Christmas market in place of the ten cocktails, each in a glazed Christmas-market mug with
+a print (the market's outline, snowflakes, stars, apples): Eierlikör, Grog, Glühwein, Weißer Glühwein, Heiße
+Schokolade, on Hard the Bratapfelpunsch, Heißer Aperol in a goblet mug, Eierpunsch in a boot mug, Feuerzangenbowle
+under a burning sugar loaf, and the Glühweinkessel as the piece that wins. The table is ice under a hut's snowy eaves,
+behind it a Christmas market at night drawn in code (huts, the big tree, a Ferris wheel, a Christmas pyramid, the old
+town, a street lamp, visitors, a snowman), and snow falls. Rules, radii, points, tables and bests are the same game.
+
+Looks are a list (`config.LOOKS`): winter is the first special look, and another season is an entry there plus its art
+and CSS. Each special look has a switch in Settings that works all year (a choice holds for the winter or summer it
+was made in) and its own collection and win count. The Collection shows a tab per collection, and hides a special
+look's collection out of season until something was found in it, so nobody sees an empty collection they cannot fill.
+What a player found and chose per look is stored under its own key, `cocktailMerge.v1.looks`, which a tab still
+running 1.2.0 cannot overwrite; a save from before 1.3.0 loads unchanged. When a winter file is missing or broken the
+game still starts, in the beach look. Everything is specified in `docs/amendments/winter.md`.
+
+New: `src/game/season.js`, `src/skin.js`, `src/art/winter/` (kit, ten painters, nine props, table, scene),
+`src/ui/collection.js` (moved out of `overlays.js`, which was at the file-size limit), `src/style/winter.css`,
+`tests/season.test.js`, `tests/browser/winter.js`, and the review tools `tests/browser/painter-shot.js` /
+`prop-shot.js`. The older browser checks pin `?skin=summer`.
+
+Proof that the beach look did not change: 22 screens (title, how-to, table chooser, collection, settings, play, pause,
+win, game over at 360x678 and 390x844) captured as DOM snapshots from 1.2.0 and from this version in July: the only
+difference is the "Winter look" row in the settings (Settings sheet and Pause card); the cocktail contact sheet
+(`docs/preview/cocktails.png`) is byte-identical.
+
+Not done: the music, the sounds and the ambience (waves) are the beach bar's in winter too; the app icon, the share
+picture and the page title still say Beach Bar.
 
 ## What changed in 1.2.0 (three tables, a best per table, the Pineapple Punch)
 

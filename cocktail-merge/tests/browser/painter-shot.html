@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Painter shot</title>
+<!-- Review harness for ONE OR MORE winter painters (docs/amendments/winter.md). Opened by tests/browser/painter-shot.js
+     via file://?files=src/art/winter/tier3-gluehwein.js,... Loads the real glass recipe, garnish helpers and winter kit,
+     then the listed files, and draws every painter they registered in CM.art.winter: on the snow table, on the night
+     scene, as icons (96 / 44 / 28 px) and as a silhouette, with the sprite bounds, the anchor and the collider.
+     window.REPORT holds the checks (bounds, errors) the node script prints. -->
+<style>
+  html, body { margin: 0; background: #20283A; font: 700 13px/1.3 system-ui, sans-serif; color: #E9EEF7; }
+  .row { display: flex; align-items: flex-start; gap: 12px; padding: 12px; }
+  .col { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; max-width: 520px; }
+  canvas { display: block; border-radius: 8px; }
+  .cap { opacity: .8; }
+  .bad { color: #FF8A8A; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="../../src/dedication.js"></script>
+<script src="../../src/config.js"></script>
+<script src="../../src/art/glass.js"></script>
+<script src="../../src/art/garnish.js"></script>
+<script src="../../src/art/winter/kit.js"></script>
+<script>
+(function () {
+  'use strict';
+  var CM = window.CM, art = CM.art, g = art.glass;
+  var q = new URLSearchParams(location.search), files = (q.get('files') || '').split(',').filter(Boolean);
+  var REPORT = window.REPORT = { painters: [], errors: [] };
+  window.addEventListener('error', function (e) { REPORT.errors.push(String(e.message || e) + ' (' + (e.filename || '').split('/').pop() + ':' + e.lineno + ')'); });
+  art.winter = art.winter || {};
+
+  function load(i) {
+    if (i >= files.length) { run(); return; }
+    var s = document.createElement('script');
+    s.src = '../../' + files[i];
+    s.onload = function () { load(i + 1); };
+    s.onerror = function () { REPORT.errors.push('could not load ' + files[i]); load(i + 1); };
+    document.body.appendChild(s);
+  }
+  function canvas(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+  function box(p) { var top = p.top || 2.75; return { ax: g.X_HALF, ay: top, w: 2 * g.X_HALF, h: top + g.Y_BOTTOM }; }
+  function paint(ctx, p, rp, opts) {
+    ctx.save(); g.applyAnchor(ctx, rp); p.paint(ctx, { glass: g, garnish: art.garnish, kit: art.wkit }, opts || {}); ctx.restore();
+  }
+  /** The painter alone, with `m` R-units of margin around its box, for the bounds check. */
+  function alone(p, rp, m, opts) {
+    var b = box(p), c = canvas(Math.ceil((b.w + 2 * m) * rp), Math.ceil((b.h + 2 * m) * rp)), x = c.getContext('2d');
+    x.translate((b.ax + m) * rp, (b.ay + m) * rp); paint(x, p, rp, opts);
+    return c;
+  }
+  function boundsCheck(p) {
+    var rp = 60, m = 0.8, b = box(p), c = alone(p, rp, m), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    var W = c.width, H = c.height, x0 = m * rp, y0 = m * rp, x1 = (m + b.w) * rp, y1 = (m + b.h) * rp, o = { top: 0, bottom: 0, left: 0, right: 0 }, x, y, used = { top: H, bottom: 0, left: W, right: 0 };
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+      if (d[(y * W + x) * 4 + 3] < 12) continue;
+      if (y < used.top) used.top = y; if (y > used.bottom) used.bottom = y; if (x < used.left) used.left = x; if (x > used.right) used.right = x;
+      if (y < y0 - 1) o.top = Math.max(o.top, (y0 - y) / rp); if (y > y1 + 1) o.bottom = Math.max(o.bottom, (y - y1) / rp);
+      if (x < x0 - 1) o.left = Math.max(o.left, (x0 - x) / rp); if (x > x1 + 1) o.right = Math.max(o.right, (x - x1) / rp);
+    }
+    // what the art actually uses, in ANCHOR coordinates (R-units): x from -left to +right, y from -top to +bottom
+    var ext = { top: +((y0 + b.ay * rp - used.top) / rp).toFixed(2), bottom: +((used.bottom - (y0 + b.ay * rp)) / rp).toFixed(2),
+      left: +((x0 + b.ax * rp - used.left) / rp).toFixed(2), right: +((used.right - (x0 + b.ax * rp)) / rp).toFixed(2) };
+    return { outside: o, extent: ext };
+  }
+  function scene(p, rp, night) {
+    var b = box(p), pad = 0.35, c = canvas(Math.ceil((b.w + 2 * pad) * rp), Math.ceil((b.h + 2 * pad) * rp)), x = c.getContext('2d'), gr;
+    gr = x.createLinearGradient(0, 0, 0, c.height);
+    if (night) { gr.addColorStop(0, '#172544'); gr.addColorStop(0.6, '#2B3F6B'); gr.addColorStop(0.61, '#DCE8F2'); gr.addColorStop(1, '#F4F8FC'); }
+    else { gr.addColorStop(0, '#E4EEF6'); gr.addColorStop(1, '#F7FAFD'); }
+    x.fillStyle = gr; x.fillRect(0, 0, c.width, c.height);
+    var ax = (b.ax + pad) * rp, ay = (b.ay + pad) * rp;
+    x.beginPath(); x.ellipse(ax, ay, rp, rp * 0.7, 0, 0, Math.PI * 2); x.fillStyle = 'rgba(40,60,90,0.18)'; x.fill();   // the collider's footprint
+    x.save(); x.translate(ax, ay); paint(x, p, rp); x.restore();
+    x.setLineDash([6, 5]); x.lineWidth = 1; x.strokeStyle = night ? 'rgba(255,255,255,0.55)' : 'rgba(200,40,60,0.6)';
+    x.strokeRect(pad * rp, pad * rp, b.w * rp, b.h * rp);                                                                   // sprite bounds
+    x.setLineDash([]); x.strokeStyle = 'rgba(0,160,255,0.7)';
+    x.beginPath(); x.moveTo(ax - 8, ay); x.lineTo(ax + 8, ay); x.moveTo(ax, ay - 8); x.lineTo(ax, ay + 8); x.stroke();      // anchor
+    x.strokeStyle = 'rgba(0,160,255,0.35)';
+    [-0.95, 0.95].forEach(function (v) { x.beginPath(); x.moveTo(ax + v * rp, pad * rp); x.lineTo(ax + v * rp, (pad + b.h) * rp); x.stroke(); });   // body width 0.95
+    return c;
+  }
+  function icon(p, px, sil) {
+    var b = box(p), c = canvas(px, px), x = c.getContext('2d'), s = Math.min(px / b.h, px / b.w);
+    var t = canvas(px, px), tx = t.getContext('2d');
+    tx.translate(px / 2 - (b.w / 2 - b.ax) * s, px - (b.h - b.ay) * s); paint(tx, p, s, { icon: true });
+    x.fillStyle = '#FFF6E4'; x.fillRect(0, 0, px, px);
+    if (sil) {
+      var k = canvas(px, px), kx = k.getContext('2d'), i;
+      for (i = 0; i < 3; i++) kx.drawImage(t, 0, 0);
+      kx.globalCompositeOperation = 'source-in'; kx.fillStyle = '#3A2A1A'; kx.fillRect(0, 0, px, px);
+      x.globalAlpha = 0.85; x.drawImage(k, 0, 0);
+    } else x.drawImage(t, 0, 0);
+    return c;
+  }
+  function cap(el, text, bad) { var d = document.createElement('div'); d.className = 'cap' + (bad ? ' bad' : ''); d.textContent = text; el.appendChild(d); }
+
+  function run() {
+    var rootEl = document.getElementById('root'), tiers = Object.keys(art.winter).map(Number).sort(function (a, b) { return a - b; });
+    if (!tiers.length) REPORT.errors.push('no painter registered in CM.art.winter');
+    tiers.forEach(function (t) {
+      var p = art.winter[t], rep = { tier: t, name: p && p.name, key: p && p.key, top: p && p.top }, row = document.createElement('div'), col;
+      row.className = 'row'; rootEl.appendChild(row);
+      try {
+        if (!p || typeof p.paint !== 'function') throw new Error('CM.art.winter[' + t + '].paint is missing');
+        if (!(p.top >= 1.2 && p.top <= 3.55)) throw new Error('top must be 1.2..3.55, is ' + p.top);
+        var bc = boundsCheck(p); rep.outside = bc.outside; rep.extent = bc.extent;
+        rep.ok = !(bc.outside.top > 0.02 || bc.outside.bottom > 0.02 || bc.outside.left > 0.02 || bc.outside.right > 0.02);
+        col = document.createElement('div'); col.className = 'col'; row.appendChild(col);
+        col.appendChild(scene(p, 130, false)); cap(col, 'tier ' + t + ' ' + p.name + ' on the snow table (red dashes = sprite bounds, blue = anchor and body width 0.95)');
+        col = document.createElement('div'); col.className = 'col'; row.appendChild(col);
+        col.appendChild(scene(p, 130, true)); cap(col, 'far glasses stand in front of the night scene');
+        col = document.createElement('div'); col.className = 'col'; row.appendChild(col);
+        col.appendChild(icon(p, 96)); col.appendChild(icon(p, 44)); col.appendChild(icon(p, 28)); col.appendChild(icon(p, 44, true));
+        cap(col, 'icons 96 / 44 / 28, silhouette');
+        cap(col, 'uses top ' + bc.extent.top + ' bottom ' + bc.extent.bottom + ' left ' + bc.extent.left + ' right ' + bc.extent.right);
+        if (!rep.ok) cap(col, 'PAINTS OUTSIDE THE BOUNDS: ' + JSON.stringify(bc.outside), true);
+      } catch (e) { rep.error = String(e && e.message || e); cap(row, 'ERROR: ' + rep.error, true); }
+      REPORT.painters.push(rep);
+    });
+    document.body.setAttribute('data-done', '1');
+  }
+  load(0);
+})();
+</script>
+</body>
+</html>

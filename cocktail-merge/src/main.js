@@ -100,7 +100,7 @@
   function wireLifecycle() {
     doc.addEventListener('visibilitychange', function () {
       if (doc.visibilityState === 'hidden') guard('lifecycle', persistNow);
-      else CM.app.resetClock();
+      else { CM.app.resetClock(); guard('skin', applySkin); }
     });
     root.addEventListener('pagehide', function () { guard('lifecycle', persistNow); });
     root.addEventListener('pageshow', function (e) {
@@ -175,6 +175,28 @@
   }
   function toggleMusic(b) { setting('music', b); applyMusic(); CM.app.writeSave(); syncUi(); }
   function toggleNumbers(b) { setting('showNumbers', b); CM.app.writeSave(); syncUi(); }
+
+  // The look (docs/amendments/winter.md): the beach bar, or a special look of config.LOOKS (winter). The season decides;
+  // a settings switch overrides it for the period it is flipped in (src/game/season.js). CM.skin holds the current
+  // one and calls skinChanged.
+  function skinChanged() {
+    var c = ctx();
+    if (c.game && c.state !== 'TITLE' && c.state !== 'BOOT') c.runSkinMixed = true;   // this run's drinks were met in the other look
+    guard('render', CM.render && CM.render.skinChanged);
+    guard('backgrounds', CM.app.refreshScene);
+    guard('hud', CM.ui && CM.ui.skinChanged);
+    guard('main', relayout);                                  // the drinks' heights differ: the headroom zoom follows
+    guard('overlays', CM.ui && CM.ui.refreshSkin);
+    syncUi();
+  }
+  function applySkin() { if (CM.skin) CM.skin.apply(ctx().save); }                   // the season may have turned while the page was open
+  // toggleLook(key, on): the switch of special look `key` (the ui passes the new value; without one it flips).
+  function toggleLook(key, b) {
+    var c = ctx();
+    if (!CM.skin || !c.save) return;
+    CM.skin.choose(c.save, key, typeof b === 'boolean' ? b : !CM.skin.is(key));
+    CM.app.writeSave(); syncUi();
+  }
   // Performance mode (owner): pins the DPR cap at 1.25 and halves the particles; off restores the adaptive cap.
   // The switch itself is the arcade's (shared/perf.js: the player's choice or the measured verdict, the same in
   // every game); save.lowGfx mirrors it and the kit's 'perf' event applies it here.
@@ -222,6 +244,7 @@
       onToggleMusic: toggleMusic,
       onToggleNumbers: toggleNumbers,
       onToggleLowGfx: toggleLowGfx,
+      onToggleLook: toggleLook,
       onBomb: toggleBomb
     };
   }
@@ -267,6 +290,7 @@
     var st = CM.ui && CM.ui.storage;
     c.save = (st && guard('storage', st.load)) || CM.game.normalizeSave(null);
     if (typeof c.save.music !== 'boolean') c.save.music = true;          // default on (see amendments/app.md)
+    if (CM.skin) { guard('skin', applySkin); CM.skin.onChange(skinChanged); }   // the look is known before anything is drawn
 
     canvas = doc.getElementById('game') || doc.querySelector('canvas');
     inputLayer = doc.getElementById('input') || canvas;

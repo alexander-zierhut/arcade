@@ -19,8 +19,8 @@
   function ctx() { return CM.app.ctx; }
   function guard() { return CM.app.guard.apply(null, arguments); }
   function now() { return CM.app.now(); }
-  function bgApi() { return CM.art && CM.art.backgrounds; }
-  function tierName(t) { var T = C.TIERS[t]; return T ? T.name : ''; }
+  function bgApi() { return (CM.skin && CM.skin.special()) ? null : (CM.art && CM.art.backgrounds); }   // a special look draws its own scene: no picture is picked or loaded
+  function tierName(t) { var T = C.TIERS[t]; return CM.skin ? CM.skin.name(t) : (T ? T.name : ''); }
   function modeName(m) { return (C.MODE_NAMES && C.MODE_NAMES[m]) || m || ''; }
   function bestFor(s, m) { return (CM.game.bestFor && s) ? CM.game.bestFor(s, m) : ((s && s.best) || 0); }
 
@@ -219,7 +219,9 @@
     if (s) { s.mode = m; s.relaxed = m === 'easy'; }
     c.bestAtRunStart = bestFor(s, m);
     c.newBestShown = false;
-    if (s) s.discovered = (s.discovered | g.runMask) & ((1 << (C.TIERS.length - 1)) - 1);   // 10 tiers
+    if (s && CM.skin) CM.skin.credit(s, g.runMask);                                        // the current look's collection
+    else if (s) s.discovered = (s.discovered | g.runMask) & ((1 << (C.TIERS.length - 1)) - 1);   // 10 tiers
+    c.runSkinMixed = false;
     CM.app.writeSave();
     CM.app.clearRun();
     resetPresentation();
@@ -238,6 +240,7 @@
     c.game = run.game;
     c.bestAtRunStart = typeof meta.bestAtRunStart === 'number' ? meta.bestAtRunStart : bestFor(c.save, run.game.mode);
     c.newBestShown = !!meta.newBestShown;
+    c.runSkinMixed = (meta.skin || 'summer') !== (CM.skin ? CM.skin.key() : 'summer');   // a run begun in the other look
     resetPresentation();
     if (prevSlots !== run.game.rules.LADDER.length) guard('main', CM.main && CM.main.relayout);
     if (meta.bgKey && typeof meta.bgKey === 'string') c.playBgKey = meta.bgKey;
@@ -345,6 +348,14 @@
   app.keyRestart = keyRestart;
   app.checkPortrait = checkPortrait;
   app.showScene = showScene;
+  /** refreshScene(): the look changed. Back in the base look the title and the game get their picture scenes (none was picked while a special look was on). */
+  app.refreshScene = function () {
+    var c = ctx();
+    if (!bgApi()) return;
+    if (!c.attractBgKey && CM.app.attract && CM.app.attract.pickBackground) CM.app.attract.pickBackground();
+    if (c.game && !c.playBgKey) pickPlayScene();
+    showScene(c.state === 'TITLE' ? (c.attractBgKey || c.playBgKey) : (c.playBgKey || c.attractBgKey));
+  };
   app.loadScene = loadScene;
   app.overlayData = overlayData;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

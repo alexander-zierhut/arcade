@@ -1,6 +1,6 @@
 {
   "name": "cocktail-merge-game",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "private": true,
   "description": "A cocktail physics-merge game for the browser. No build step: open index.html.",
   "scripts": {
@@ -8,6 +8,7 @@
     "test:browser": "node tests/browser/run.js",
     "serve": "python3 -m http.server 8080",
     "preview": "node tests/browser/contact-sheet.js",
+    "preview:winter": "node tests/browser/painter-shot.js src/art/winter/tier1-eierlikoer.js src/art/winter/tier2-grog.js src/art/winter/tier3-gluehwein.js src/art/winter/tier4-weisser-gluehwein.js src/art/winter/tier5-heisse-schokolade.js src/art/winter/tier10-bratapfelpunsch.js src/art/winter/tier6-heisser-aperol.js src/art/winter/tier7-eierpunsch.js src/art/winter/tier8-feuerzangenbowle.js src/art/winter/tier9-gluehweinkessel.js",
     "release": "bash scripts/release.sh",
     "serve:dist": "python3 -m http.server 8766 --directory dist"
   },

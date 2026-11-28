@@ -143,7 +143,7 @@ async function playFlow(browser, h) {
   var context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   var page = await context.newPage();
   h.watch(page, label, errors);
-  var base = url.pathToFileURL(h.PAGE).href + '?seed=' + SEED;
+  var base = url.pathToFileURL(h.PAGE).href + '?skin=summer&seed=' + SEED;
   try {
     await page.goto(base, { waitUntil: 'load' });
     if (!(await h.waitState(page, 'TITLE', 15000))) { h.fail('play: the game did not reach TITLE'); return; }
@@ -389,7 +389,7 @@ async function layoutCheck(browser, h, vp) {
   var page = await context.newPage();
   h.watch(page, 'layout ' + tag, errors);
   try {
-    await page.goto(url.pathToFileURL(h.PAGE).href + '?seed=' + SEED, { waitUntil: 'load' });
+    await page.goto(url.pathToFileURL(h.PAGE).href + '?skin=summer&seed=' + SEED, { waitUntil: 'load' });
     if (!(await h.waitState(page, 'TITLE', 15000))) { h.fail('layout ' + tag + ': did not reach TITLE'); return; }
     await h.sleep(500);
     await press(page, '#ov-title [data-act="play"]', touch);

@@ -1,0 +1,31 @@
+/* src/style/winter.css: the winter look's page styles (docs/amendments/winter.md, section 6). CM.skin sets
+   body.skin-winter; the canvas art (drinks, table, market) is src/art/winter/. The cards stay cream and brown (a warm
+   hut in the snow); what changes is the page behind the canvas, the ribbon under the logo, the frame around NEXT and
+   the strip, and the collection's winter page. The collection's two tabs are styled here as well (both looks). */
+body.skin-winter {
+  --sand: #16233F;
+  --ui-green: #B3122E;
+  --arcade-bg: #16233F; --arcade-loading-ink: #F4F8FC; --arcade-accent: #B3122E; --arcade-muted: #DCE8F4;
+}
+body.skin-winter .ribbon-green { text-shadow: 0 2px 0 #6E0A1E; }
+body.skin-winter .ribbon-green::before, body.skin-winter .ribbon-green::after { background: #7A0A22; }
+body.skin-winter .strip-body, body.skin-winter .strip-arrow { background: #F4F8FC; }
+body.skin-winter .hud-next { background: #F4F8FC; }
+body.skin-winter .logo-title { text-shadow: 0 3px 0 #16233F, 0 6px 14px rgba(8,16,40,0.55); }
+
+.coll-tabs { display: -webkit-box; display: flex; width: 100%; margin: 0 0 10px; }
+.coll-tab {
+  -webkit-box-flex: 1; flex: 1 1 0; min-height: 40px; margin: 0 4px; padding: 6px 8px;
+  font: 900 14px/1.15 var(--font); color: var(--ui-brown);
+  background: var(--ui-cream); border: 3px solid var(--ui-border); border-radius: 14px;
+  box-shadow: 0 3px 0 var(--ui-shadow); cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.coll-tab small { display: block; font: 800 12px/1.2 var(--font); opacity: 0.7; }
+.coll-tab.on { background: #FFD98A; border-color: #C8964A; color: var(--ui-title); }
+.coll-card.winter .coll-body { background: linear-gradient(#C3D9EC, #E4EEF7); }
+.coll-card.winter.unknown .coll-body { background: linear-gradient(#C9D3DE, #B4C0CE); }
+/* a special look's names are longer (Feuerzangenbowle, Heiße Schokolade): two lines instead of an ellipsis */
+.coll-card.special .coll-head { min-height: 34px; }
+.coll-card.special .coll-name { white-space: normal; overflow: visible; line-height: 1.12; }
+/* the win card's title must fit a 360 px phone in every look */
+body.skin-winter .win-title { font-size: clamp(20px, 6.4vw, 32px); white-space: nowrap; }

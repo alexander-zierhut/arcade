@@ -12,7 +12,14 @@
   var render = CM.render = CM.render || {};
   var P = CM.projection, art = CM.art, fx = render.fx, fxd = render.fxdraw, gd = render.guides;
   var CFG = CM.config || {}, F = CFG.FX || {}, TABLE = CFG.TABLE || { DANGER_Y: 130, LAUNCH_Y: 144 };
-  var TAU = Math.PI * 2, SAND = '#F2D6A2', LONG_ID = 1e9;
+  var TAU = Math.PI * 2, LONG_ID = 1e9;
+  // The look (docs/amendments/winter.md): a special look draws its own table, roof and background (CM.skin.scene(),
+  // e.g. CM.art.winterScene: the same five functions as scenery.js, plus paintOver for what falls over everything)
+  // and never the image scenes; `page()` is the colour behind everything.
+  function lookScene() { var s = CM.skin ? CM.skin.scene() : null; return (s && s.paintTable && s.paintBackground && s.paintRoof) ? s : null; }
+  function winter() { return !!lookScene(); }
+  function sc() { return lookScene() || art; }
+  function page() { return CM.skin ? CM.skin.text('page') : '#F2D6A2'; }
   var cv = null, ctx = null, lay = null, bgLay = null, dpr = 1, vw = 1, vh = 1, mg = 0, uK = 1, debug = false;
   // Static scene layer (perf, owner's phone report): background + table + roof live on a second canvas (#game-bg)
   // under the game canvas and are redrawn only when their inputs change. Phones (pointer: coarse) and lowFx
@@ -100,7 +107,7 @@
     b.x = x0; b.y = y0; b.w = x1 - x0; b.h = y1 - y0;
     C.table = newCanvas(b.w * dpr, b.h * dpr);
     var c = C.table.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, -x0 * dpr, -y0 * dpr);
-    art.paintTable(c, lay, { DANGER_Y: DY });
+    sc().paintTable(c, lay, { DANGER_Y: DY });
   }
   function bgCache(mode, ver, paint) {
     if (C.bg && C.bgMode === mode && C.bgVer === ver && C.bgLay === bgLay && C.bgDpr === dpr) return;
@@ -108,12 +115,12 @@
     C.bg = newCanvas((vw + 2 * mg) * dpr, (vh + 2 * mg) * dpr);
     var c = C.bg.getContext('2d'); c.scale(dpr, dpr); paint(c);
   }
-  function paintProc(c) { art.paintBackground(c, bgLay, vw, vh, mg, { static: true }); }
+  function paintProc(c) { sc().paintBackground(c, bgLay, vw, vh, mg, { static: true }); }
   function paintImg(c) { art.backgrounds.paint(c, bgLay, vw, vh, mg); }
 
   /** Step 2: the image scene when ready (either backgrounds API), else the procedural beach of 4.5. */
   function background(app, t, red, c, frozen) {
-    var BG = art.backgrounds, key = app && app.bgKey;
+    var BG = winter() ? null : art.backgrounds, key = app && app.bgKey, W = winter();
     c = c || ctx;
     if (BG && typeof BG.draw === 'function' && typeof BG.ready === 'function') {
       if (key && BG.ready(key)) {
@@ -126,13 +133,14 @@
       if (BG.paintLive) BG.paintLive(c, bgLay, vw, vh, frozen ? 0 : t, red || frozen);
       return;
     }
-    bgCache('proc', 0, paintProc);
+    bgCache(W ? CM.skin.key() : 'proc', 0, paintProc);
     c.drawImage(C.bg, -mg, -mg, vw + 2 * mg, vh + 2 * mg);
-    art.paintBackgroundLive(c, bgLay, vw, vh, frozen ? 0 : t, red || frozen);
+    sc().paintBackgroundLive(c, bgLay, vw, vh, frozen ? 0 : t, red || frozen);
   }
   /** Is the current scene animated (drifting clouds / sway) and allowed to animate? */
   function sceneLive(app) {
     if (LITE || (app && app.lowFx)) return false;
+    if (winter()) return true;                                            // a special look's scene has live parts (the market's lights)
     var BG = art.backgrounds;
     if (BG && typeof BG.hasLive === 'function') return !!BG.hasLive();
     return !(BG && BG.isReady && BG.isReady());                           // the procedural beach animates
@@ -142,12 +150,12 @@
     C.rLay = lay; C.rDpr = dpr; release(C.roof);
     var h = Math.ceil(0.13 * lay.H + 26 * uK) + mg;
     C.roof = newCanvas((vw + 2 * mg) * dpr, h * dpr); C.roof.hCss = h;
-    var c = C.roof.getContext('2d'); c.scale(dpr, dpr); c.translate(mg, mg); art.paintRoof(c, lay, vw, { static: true });
+    var c = C.roof.getContext('2d'); c.scale(dpr, dpr); c.translate(mg, mg); sc().paintRoof(c, lay, vw, { static: true });
   }
   function roof(t, skipStatic) {
     roofCache();
     if (!skipStatic) ctx.drawImage(C.roof, -mg, -mg, vw + 2 * mg, C.roof.hCss);
-    art.paintRoofLights(ctx, lay, vw, t);
+    sc().paintRoofLights(ctx, lay, vw, t);
   }
   function roofStatic(c) {
     roofCache();
@@ -160,13 +168,13 @@
 
   /** Redraws the static canvas when any of its inputs changed; returns true when it is in use. */
   function staticLayer(app, g, v, t, red) {
-    var BG = art.backgrounds, DY = g ? g.rules.DANGER_Y : TABLE.DANGER_Y;
-    var ver = (BG && BG.version) ? BG.version() : 0, cur = (BG && BG.current) ? BG.current() : null;
+    var BG = winter() ? null : art.backgrounds, DY = g ? g.rules.DANGER_Y : TABLE.DANGER_Y;
+    var ver = (BG && BG.version) ? BG.version() : 0, cur = (BG && BG.current) ? BG.current() : (winter() ? CM.skin.key() : null);
     var ready = !!(BG && BG.isReady && BG.isReady()), frozen = true;
     if (SL.lay === lay && SL.dpr === dpr && SL.z === head.z && SL.ver === ver && SL.cur === cur && SL.ready === ready && SL.DY === DY && SL.frozen === frozen) return true;
     SL.lay = lay; SL.dpr = dpr; SL.z = head.z; SL.ver = ver; SL.cur = cur; SL.ready = ready; SL.DY = DY; SL.frozen = frozen;
     bctx.setTransform(1, 0, 0, 1, 0, 0); bctx.globalAlpha = 1;
-    bctx.fillStyle = SAND; bctx.fillRect(0, 0, bcv.width, bcv.height);
+    bctx.fillStyle = page(); bctx.fillRect(0, 0, bcv.width, bcv.height);
     screenT(v, NOSHAKE, bctx); background(app, t, red, bctx, true);
     worldT(v, NOSHAKE, bctx); tableCache(DY); bctx.drawImage(C.table, C.tb.x, C.tb.y, C.tb.w, C.tb.h);
     screenT(v, NOSHAKE, bctx); roofStatic(bctx);
@@ -245,7 +253,7 @@
     ctx.drawImage(C.aura, it.X - rx, it.Y - ry, 2 * rx, 2 * ry);
   }
   function sparkles(it, t) {         // 2 white four-point sparkles on the T9 highlight points, 1.5 s period, offset 0.75 s
-    var pts = (art.tiers && art.tiers[9] && art.tiers[9].sparkles) || [[-0.56, -2.01], [0.75, -0.8]], R = rpxOf(it), i, ph;
+    var top = art.painter ? art.painter(9) : (art.tiers && art.tiers[9]), pts = (top && top.sparkles) || [[-0.56, -2.01], [0.75, -0.8]], R = rpxOf(it), i, ph;
     for (i = 0; i < pts.length; i++) {
       ph = ((t / 1000 + i * (F.SPARKLE_OFFSET_S || 0.75)) / (F.SPARKLE_PERIOD_S || 1.5)) % 1;
       fxd.sparkle(ctx, it.X + pts[i][0] * R, it.Y + pts[i][1] * R, 0.16 * R * Math.sin(Math.PI * ph));
@@ -317,7 +325,7 @@
       staticLayer(app, g, v, t, red);                                           // scene on #game-bg (redrawn on change only)
       ctx.clearRect(0, 0, cv.width, cv.height);
     } else {
-      ctx.fillStyle = SAND; ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.fillStyle = page(); ctx.fillRect(0, 0, cv.width, cv.height);
       screenT(v, sh); background(app, t, red, ctx, !sceneLive(app));             // 2. background on the game canvas
     }
     worldT(v, sh);
@@ -325,6 +333,7 @@
     else if (!useStatic) { tableCache(TABLE.DANGER_Y); ctx.drawImage(C.table, C.tb.x, C.tb.y, C.tb.w, C.tb.h); }
     ctx.setTransform(dpr, 0, 0, dpr, dpr * sh.x, dpr * sh.y); fxd.confetti(ctx, t);
     screenT(v, sh); roof(t, useStatic);                                         // 9. roof over the glasses (lights always live)
+    if (winter() && !app.lowFx && sc().paintOver) sc().paintOver(ctx, lay, vw, vh, red ? 0 : t);   // what falls over everything (winter: snow)
     worldT(v, sh); fxd.texts(ctx, lay, t);                                       // 10. floaters, labels
     if (g) nextFly(g, L, v);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);                                     // 11. screen space
@@ -348,5 +357,10 @@
   render.draw = draw;
   render.view = view;
   render.headroom = function () { return head.z; };
+  /** skinChanged(): every cache that holds a look (sprites, table, background, roof, the static layer, headroom) is rebuilt. */
+  render.skinChanged = function () {
+    C.spr = null; C.sLay = null; C.table = release(C.table); C.bg = release(C.bg); C.roof = release(C.roof); C.aura = release(C.aura);
+    C.tLay = null; C.bgLay = null; C.rLay = null; SL.lay = null; head.lay = null;
+  };
   render.debugStatic = function () { return { bgCanvas: !!bctx, lastStatic: !!render.lastStatic, zw: fx.view.zw, lite: LITE, shake: fx.shakeOffset(0) }; };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -26,7 +26,8 @@
     try { var m = ctx.getTransform && ctx.getTransform(); return m ? Math.sqrt(m.a * m.a + m.b * m.b) || 1 : 1; } catch (e) { return 1; }
   }
   function dangerY(rules) { return (rules && rules.DANGER_Y) || (CM.config && CM.config.TABLE && CM.config.TABLE.DANGER_Y) || 130; }
-  function keyColor(t) { var T = CM.config && CM.config.TIERS && CM.config.TIERS[t]; return (T && T.color) || KEYS[t] || '#FFFFFF'; }
+  function keyColor(t) { var T = CM.config && CM.config.TIERS && CM.config.TIERS[t]; return CM.skin ? CM.skin.color(t) : ((T && T.color) || KEYS[t] || '#FFFFFF'); }
+  function winter() { return !!(CM.skin && CM.skin.flag('ICE')); }   // a pale, cold table (a look's ICE flag): cooler shadows, a line that reads on white
   function band(lay) { return { skyB: 0.6 * lay.farY, seaB: 0.85 * lay.farY }; }   // 4.5 bands, canvas px
 
   // ---------------------------------------------------------------- small shapes ----
@@ -360,7 +361,7 @@
   }
 
   // ---------------------------------------------------------------- shadows and the danger line (4.6, 4.4) ----
-  var shadowSprite = null, causticSprites = [];
+  var shadowSprites = [null, null], causticSprites = {};
   function radialSprite(size, stops) {
     var c = root.document.createElement('canvas'), x, g, h = size / 2;
     c.width = c.height = size; x = c.getContext('2d'); g = x.createRadialGradient(h, h, 0, h, h, h);
@@ -370,9 +371,10 @@
   }
   /** Contact shadow (a pre-rendered radial sprite stretched to footprint fp) plus the tier-key caustic (4.6). */
   function paintShadow(ctx, fp, tier) {
-    if (!shadowSprite) shadowSprite = radialSprite(128, [[0, 'rgba(60,35,10,0.30)'], [0.75, 'rgba(60,35,10,0.24)'], [1, 'rgba(60,35,10,0)']]);
-    var c = causticSprites[tier], sh = art.glass.shade, col = keyColor(tier);
-    if (!c) c = causticSprites[tier] = radialSprite(64, [[0, sh(col, 0, 0.16)], [0.6, sh(col, 0, 0.13)], [1, sh(col, 0, 0)]]);
+    var w = winter() ? 1 : 0, rgb = w ? '30,50,90' : '60,35,10', shadowSprite = shadowSprites[w];
+    if (!shadowSprite) shadowSprite = shadowSprites[w] = radialSprite(128, [[0, 'rgba(' + rgb + ',0.30)'], [0.75, 'rgba(' + rgb + ',0.24)'], [1, 'rgba(' + rgb + ',0)']]);
+    var sh = art.glass.shade, col = keyColor(tier), c = causticSprites[col];
+    if (!c) c = causticSprites[col] = radialSprite(64, [[0, sh(col, 0, 0.16)], [0.6, sh(col, 0, 0.13)], [1, sh(col, 0, 0)]]);
     ctx.drawImage(shadowSprite, fp.X - fp.rx, fp.Y - fp.ry, 2 * fp.rx, 2 * fp.ry);
     var cx = fp.X - 0.15 * fp.rx, cy = fp.Y + 0.10 * fp.ry, rx = 0.7 * fp.rx, ry = 0.7 * fp.ry;
     ctx.drawImage(c, cx - rx, cy - ry, 2 * rx, 2 * ry);
@@ -384,7 +386,7 @@
    */
   function paintDangerLine(ctx, lay, rules, level, nowMs, alpha) {
     var pr = CM.projection, DY = dangerY(rules), s = pr.scaleAt(DY), Y = pr.project(lay, 0, DY).Y;
-    var w = Math.max(2, 0.6 * lay.A * s * s / lay.F), col = '#FFFFFF', a = 0.75, d, pass, keep;
+    var w = Math.max(2, 0.6 * lay.A * s * s / lay.F), W = winter(), col = W ? '#3E5F92' : '#FFFFFF', a = W ? 0.85 : 0.75, d, pass, keep;
     if (level === 2) { col = '#FF4D4D'; a = 1; w = Math.max(w, (3 + Math.sin(TAU * 4 * (nowMs || 0) / 1000)) * k(lay)); }
     else if (level === 1) { col = '#FFB347'; a = 0.9; }
     ctx.save(); ctx.lineCap = 'round';
@@ -393,7 +395,7 @@
     for (pass = 0; pass < 2; pass++) {        // pass 0: a faint brown under-stroke so the dashes read on sand
       ctx.beginPath();
       for (d = 1; d < 100; d += 5) { ctx.moveTo(pr.project(lay, d, DY).X, Y + 1 - pass); ctx.lineTo(pr.project(lay, d + 3, DY).X, Y + 1 - pass); }
-      ctx.strokeStyle = pass ? col : 'rgba(110,63,26,0.22)'; ctx.lineWidth = pass ? w : w + 1;
+      ctx.strokeStyle = pass ? col : (W ? 'rgba(255,255,255,0.6)' : 'rgba(110,63,26,0.22)'); ctx.lineWidth = pass ? w : w + 1;
       ctx.globalAlpha = pass ? keep * a : keep; ctx.stroke();
     }
     ctx.restore();

@@ -10,12 +10,12 @@
       config: require('../config.js'), physics: require('../physics.js'),
       spawn: require('./spawn.js'), merge: require('./merge.js'), danger: require('./danger.js'),
       aim: require('./aim.js'), state: require('./state.js'), save: require('./save.js'),
-      chime: require('./chime.js'), bomb: require('./bomb.js')
+      chime: require('./chime.js'), bomb: require('./bomb.js'), season: require('./season.js')
     }
     : {
       config: root.CM.config, physics: root.CM.physics,
       spawn: parts.spawn, merge: parts.merge, danger: parts.danger, aim: parts.aim,
-      state: parts.state, save: parts.save, chime: parts.chime, bomb: parts.bomb
+      state: parts.state, save: parts.save, chime: parts.chime, bomb: parts.bomb, season: parts.season
     };
   var api = factory(deps);
   if (isNode) module.exports = api;
@@ -209,6 +209,7 @@
     botAim: aim.botAim,
     debugAddBody: debugAddBody,
     hash: state.hash,
+    season: deps.season,
     normalizeSave: save.normalizeSave,
     mergeSave: save.mergeSave,
     bestFor: save.bestFor,

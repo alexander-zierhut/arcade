@@ -20,7 +20,8 @@
   function now() { return (root.performance && root.performance.now) ? root.performance.now() : Date.now(); }
   function app() { return (CM.app && CM.app.ctx) || {}; }
   function fmt(n) { n = Math.max(0, Math.round(+n || 0)); try { return n.toLocaleString('en-US'); } catch (e) { return String(n); } }
-  function tierName(t) { var T = CM.config && CM.config.TIERS && CM.config.TIERS[t]; return (T && T.name) || ('Tier ' + t); }
+  function tierName(t, skin) { var T = CM.config && CM.config.TIERS && CM.config.TIERS[t]; return CM.skin ? CM.skin.name(t, skin) : ((T && T.name) || ('Tier ' + t)); }
+  function everOf(save) { return CM.skin ? CM.skin.found(save) : ((save && save.discovered) | 0); }   // the current look's collection
   // The strip shows the current game's ladder (9 slots, 10 on Hard; 2.13); without a game the default one.
   function ladderOf(game) {
     var C = CM.config || {};
@@ -149,7 +150,7 @@
   function schedule() { if (!ticking && root.requestAnimationFrame) { ticking = true; root.requestAnimationFrame(tick); } }
 
   function slotStates(game, save) {
-    var ever = (save && save.discovered) | 0, run = (game && game.runMask) | 0, hi = 0, i, t, L = ladderOf(game), out = [];
+    var ever = everOf(save), run = (game && game.runMask) | 0, hi = 0, i, t, L = ladderOf(game), out = [];
     for (i = L.length - 1; i >= 0 && !hi; i--) if (run & (1 << (L[i] - 1))) hi = L[i];
     if (game && game.highestTier && (run & (1 << (game.highestTier - 1)))) hi = game.highestTier;
     for (i = 0; i < L.length; i++) {
@@ -259,11 +260,11 @@
         if (s) restart(s, 'pop');
         var top = (game && game.rules && game.rules.TOP) || 9;
         if ((e.rank || rankOf(game, e.tier)) >= 5 && e.tier !== top) {
-          var ever = ((save.discovered | 0) & (1 << (e.tier - 1))) !== 0;
-          toast((ever ? 'NEW: ' : 'NEW COCKTAIL: ') + tierName(e.tier) + '!', e.tier);
+          var ever = (everOf(save) & (1 << (e.tier - 1))) !== 0;
+          toast((ever ? 'NEW: ' : (CM.skin ? CM.skin.text('newDrink') : 'NEW COCKTAIL: ')) + tierName(e.tier) + '!', e.tier);
         }
       } else if (e.type === 'merge' && game && e.tier === game.rules.TOP && !won && game.wonOnce) {
-        toast('Another Sangria!', e.tier);
+        toast(CM.skin ? CM.skin.text('another') : 'Another Sangria!', e.tier);
       } else if (e.type === 'bombEarned' && e.gained !== false) {
         toast(e.bombs > 1 ? 'Another bomb! (' + e.bombs + ')' : 'Bomb ready! Tap it, then tap the table.', 9);
       }
@@ -327,5 +328,7 @@
 
   ui.toast = toast; ui.setHud = setHud; ui.setHudVisible = setHudVisible; ui.notReady = notReady; ui.consume = consume;
   ui.applyLayout = applyLayout; ui.bindHud = bindHud; ui.setMuteIcons = setMuteIcons; ui.tierName = tierName;
+  /** skinChanged(): the NEXT box and the strip repaint their icons on the next setHud. */
+  ui.skinChanged = function () { shown.next = 0; shown.slots = ''; };
   ui.fmt = fmt;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

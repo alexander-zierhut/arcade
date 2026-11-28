@@ -15,8 +15,16 @@
   function topTier() { var T = CM.config && CM.config.TIERS; return T ? T.length - 1 : 10; }   // 10: tier 10 exists only in Hard mode, but every sprite is built
 
   function warn(msg, e) { if (root.console && root.console.warn) root.console.warn(msg, e); }
-  function keyColor(t) {
+  // The look (docs/amendments/winter.md): the base look paints CM.art.tiers, a special look its own painters
+  // (CM.art[key], e.g. CM.art.winter, by the same tier ids). Every entry point takes an optional look and else
+  // follows the current one (CM.skin), so the collection can show another look's drinks.
+  function skinOf(skin) { return skin || (CM.skin ? CM.skin.key() : 'summer'); }
+  function own(t, skin) { var P = CM.skin ? CM.skin.painters(skinOf(skin)) : null; return (P && P[t]) || null; }   // the look's own painter of tier t
+  function painter(t, skin) { return own(t, skin) || (art.tiers && art.tiers[t]) || null; }
+  function isWinter(t, skin) { return !!own(t, skin); }
+  function keyColor(t, skin) {
     var T = CM.config && CM.config.TIERS && CM.config.TIERS[t];
+    if (CM.skin) return CM.skin.color(t, skin);
     return (T && T.color) || KEYS[t] || '#CCCCCC';
   }
   function newCanvas(w, h) {
@@ -24,19 +32,23 @@
     c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h));
     return c;
   }
-  function helpers() { return { glass: art.glass, garnish: art.garnish }; }
-  function override(t) { return typeof art.overrideImage === 'function' ? art.overrideImage(t) : null; }
+  function helpers() { return { glass: art.glass, garnish: art.garnish, kit: art.wkit }; }
+  function override(t, skin) { return (!isWinter(t, skin) && typeof art.overrideImage === 'function') ? art.overrideImage(t) : null; }   // pictures replace cocktails only
 
   /**
    * Sprite bounds of tier t in R-units: {ax, ay, w, h, pad}; (ax, ay) is the anchor's offset from the
    * top-left corner. Procedural tiers use the 4.2 table (glass.spriteBox); an override uses its picture
    * rect (4.3). `padded` adds the 0.2 glow padding for T8/T9 (in-world sprites); icons pass false.
    */
-  function spriteBounds(t, padded) {
-    var pad = padded && GLOW[t] ? art.glass.GLOW_PAD : 0, ov = override(t), top, bot, half;
+  function spriteBounds(t, padded, skin) {
+    var pad = padded && GLOW[t] ? art.glass.GLOW_PAD : 0, ov = override(t, skin), top, bot, half, G = art.glass;
     if (ov) {
       half = ov.rect.w / 2; top = Math.min(ov.rect.y, -0.05); bot = Math.max(ov.rect.y + ov.rect.h, 0.05);
       return { ax: half + pad, ay: -top + pad, w: 2 * half + 2 * pad, h: bot - top + 2 * pad, pad: pad };
+    }
+    if (isWinter(t, skin)) {                 // a special look's painter brings its own height (`top`); the width is the same
+      top = painter(t, skin).top || G.TOPA[t];
+      return { ax: G.X_HALF + pad, ay: top + pad, w: 2 * G.X_HALF + 2 * pad, h: top + G.Y_BOTTOM + 2 * pad, pad: pad };
     }
     var b = art.glass.spriteBox(t);
     if (!padded && b.pad) {
@@ -60,7 +72,7 @@
    * authoring coordinates (glass.applyAnchor does the -0.45 translate). opts.icon selects icon mode (3.4).
    */
   function paintTier(ctx, tier, rp, opts) {
-    var o = opts || {}, ov = override(tier), p = art.tiers && art.tiers[tier];
+    var o = opts || {}, ov = override(tier, o.skin), p = painter(tier, o.skin);
     ctx.save();
     if (ov) {
       ctx.scale(rp, rp);
@@ -124,9 +136,9 @@
    * (3.1); pass force = true to rebuild anyway. Never uses icon mode.
    */
   function buildSprites(lay, radii, force) {
-    var g = art.glass, dpr = lay.dpr || 1, kd = lay.kX * dpr, t, R = [], sig, top = topTier();
+    var g = art.glass, dpr = lay.dpr || 1, kd = lay.kX * dpr, t, R = [], sig, top = topTier(), sk = skinOf(), glow = (CM.skin && CM.skin.flag('GLOW')) || GLOW;
     for (t = 1; t <= top; t++) R[t] = (radii && radii[t] > 0) ? radii[t] : RADII[t];
-    sig = R.slice(1).join(',') + '|' + (typeof art.overrideMask === 'function' ? art.overrideMask() : 0);
+    sig = sk + '|' + R.slice(1).join(',') + '|' + (typeof art.overrideMask === 'function' ? art.overrideMask() : 0);
     if (!force && cache && cache.sig === sig && Math.abs(kd / cache.kd - 1) <= 0.02) return cache.sprites;
 
     var out = [null], rp, box, base, white, red, canvas;
@@ -136,7 +148,7 @@
       base = renderTier(t, rp, box);
       white = silhouette(base, FLASH);
       red = silhouette(base, DANGER);
-      canvas = GLOW[t] ? withGlow(base, white, GLOW[t], 0.25 * rp) : base;
+      canvas = glow[t] ? withGlow(base, white, glow[t], 0.25 * rp) : base;
       out.push({
         canvas: canvas, white: white, red: red, ax: box.ax, ay: box.ay, rp: rp, w: box.w, h: box.h,
         axPx: box.ax * rp, ayPx: box.ay * rp, tier: t
@@ -165,10 +177,10 @@
    * 'run' = full colour; 'best' = full colour over a gold halo (radial #FFE36B alpha 0.7 -> 0).
    * The halo's 1 Hz scale pulse and the gold underline are CSS (hud.css), not painted here.
    */
-  function paintIcon(canvas, tier, state) {
+  function paintIcon(canvas, tier, state, skin) {
     if (!canvas || !canvas.getContext) return;
     var W = canvas.width, H = canvas.height, ctx = canvas.getContext('2d');
-    var b = spriteBounds(tier, false), s = Math.min(H / b.h, W / b.w);
+    var b = spriteBounds(tier, false, skin), s = Math.min(H / b.h, W / b.w);
     var axp = W / 2 - (b.w / 2 - b.ax) * s, ayp = H - (b.h - b.ay) * s, icon, gr;
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -176,7 +188,7 @@
     icon = newCanvas(W, H);
     try {
       var ic = icon.getContext('2d');
-      ic.translate(axp, ayp); paintTier(ic, tier, s, { icon: true });
+      ic.translate(axp, ayp); paintTier(ic, tier, s, { icon: true, skin: skin });
     } catch (e) {
       warn('Cocktail Merge: icon for tier ' + tier + ' failed; using a stand-in.', e);
       icon = newCanvas(W, H);
@@ -203,6 +215,7 @@
   }
 
   art.paintTier = paintTier;
+  art.painter = painter;
   art.buildSprites = buildSprites;
   art.paintIcon = paintIcon;
   art.spriteBounds = spriteBounds;

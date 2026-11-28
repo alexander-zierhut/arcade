@@ -32,6 +32,7 @@
 <link rel="stylesheet" href="src/style/base.css">
 <link rel="stylesheet" href="src/style/hud.css">
 <link rel="stylesheet" href="src/style/overlays.css">
+<link rel="stylesheet" href="src/style/winter.css">
 </head>
 <body>
 <!-- the arcade kit (shared/, see docs/GAME-SPEC.md): loading screen, language, app mode, home, performance mode, news, share, backup -->
@@ -47,7 +48,7 @@
 <script src="shared/menu.js"></script>
 <script src="shared/hooks.js"></script>
 <script src="news.js"></script>
-<script>Arcade.init({ game: 'cocktail-merge', title: 'Cocktail Merge', version: '1.2.0', langs: ['en'] });</script>
+<script>Arcade.init({ game: 'cocktail-merge', title: 'Cocktail Merge', version: '1.3.0', langs: ['en'] });</script>
 <!-- ui-shell-begin (tests/browser/ui-check.js copies everything up to ui-shell-end) -->
 <canvas id="game-bg" aria-hidden="true"></canvas>
 <canvas id="game" tabindex="-1" aria-label="Cocktail Merge game table"></canvas>
@@ -138,7 +139,7 @@
     <div class="card card-win scroll">
       <div class="ribbon ribbon-yellow"><h2 class="card-title win-title">Sangria Verde!</h2></div>
       <div class="win-jug"><div class="sunburst"></div><canvas id="win-jug-c" class="win-jug-c"></canvas></div>
-      <p class="card-line">You mixed the ultimate pitcher!</p>
+      <p class="card-line js-win-line">You mixed the ultimate pitcher!</p>
       <p class="card-line card-score js-score"></p>
       <p class="card-line js-best"></p>
       <div class="newbest-ribbon js-newbest" hidden>NEW BEST!</div>
@@ -209,7 +210,7 @@
       <div class="btn-col js-modes">
         <button class="btn btn-secondary btn-mode" type="button" data-act="mode" data-mode="easy"><b>Easy</b><small>Wide table, 4 s to recover</small><small class="mode-best js-mode-best"></small></button>
         <button class="btn btn-secondary btn-mode" type="button" data-act="mode" data-mode="normal"><b>Normal</b><small>Tight line, 2 s to recover, big glasses sooner</small><small class="mode-best js-mode-best"></small></button>
-        <button class="btn btn-secondary btn-mode" type="button" data-act="mode" data-mode="hard"><b>Hard</b><small>Like Normal, plus the Pineapple Punch: one more drink before the jug</small><small class="mode-best js-mode-best"></small></button>
+        <button class="btn btn-secondary btn-mode" type="button" data-act="mode" data-mode="hard"><b>Hard</b><small class="js-hard-note">Like Normal, plus the Pineapple Punch: one more drink before the jug</small><small class="mode-best js-mode-best"></small></button>
       </div>
       <p class="card-line mode-note">Each table keeps its own best score.</p>
       <button class="chip chip-small" type="button" data-act="close">Not now</button>
@@ -237,10 +238,12 @@
 <script src="src/game/danger.js"></script>
 <script src="src/game/aim.js"></script>
 <script src="src/game/state.js"></script>
+<script src="src/game/season.js"></script>
 <script src="src/game/save.js"></script>
 <script src="src/game/chime.js"></script>
 <script src="src/game/bomb.js"></script>
 <script src="src/game/game.js"></script>
+<script src="src/skin.js"></script>
 <script src="src/art/glass.js"></script>
 <script src="src/art/garnish.js"></script>
 <script src="src/art/tier1-shot.js"></script>
@@ -253,11 +256,33 @@
 <script src="src/art/tier8-coconut.js"></script>
 <script src="src/art/tier9-sangria-verde.js"></script>
 <script src="src/art/tier10-pineapple-punch.js"></script>
+<script src="src/art/winter/kit.js"></script>
+<script src="src/art/winter/tier1-eierlikoer.js"></script>
+<script src="src/art/winter/tier2-grog.js"></script>
+<script src="src/art/winter/tier3-gluehwein.js"></script>
+<script src="src/art/winter/tier4-weisser-gluehwein.js"></script>
+<script src="src/art/winter/tier5-heisse-schokolade.js"></script>
+<script src="src/art/winter/tier6-heisser-aperol.js"></script>
+<script src="src/art/winter/tier7-eierpunsch.js"></script>
+<script src="src/art/winter/tier8-feuerzangenbowle.js"></script>
+<script src="src/art/winter/tier9-gluehweinkessel.js"></script>
+<script src="src/art/winter/tier10-bratapfelpunsch.js"></script>
 <script src="src/art/coin.js"></script>
 <script src="src/art/scenery.js"></script>
 <script src="src/art/overrides.js"></script>
 <script src="src/art/sprites.js"></script>
 <script src="src/art/backgrounds.js"></script>
+<script src="src/art/winter/prop-hut.js"></script>
+<script src="src/art/winter/prop-tree.js"></script>
+<script src="src/art/winter/prop-skyline.js"></script>
+<script src="src/art/winter/prop-fir.js"></script>
+<script src="src/art/winter/prop-snowman.js"></script>
+<script src="src/art/winter/prop-wheel.js"></script>
+<script src="src/art/winter/prop-pyramid.js"></script>
+<script src="src/art/winter/prop-people.js"></script>
+<script src="src/art/winter/prop-lamp.js"></script>
+<script src="src/art/winter/table.js"></script>
+<script src="src/art/winter/scene.js"></script>
 <script src="src/render/fx.js"></script>
 <script src="src/render/fxdraw.js"></script>
 <script src="src/render/guides.js"></script>
@@ -268,6 +293,7 @@
 <script src="src/ui/storage.js"></script>
 <script src="src/ui/input.js"></script>
 <script src="src/ui/hud.js"></script>
+<script src="src/ui/collection.js"></script>
 <script src="src/ui/overlays.js"></script>
 <script src="src/app/loop.js"></script>
 <script src="src/app/perf.js"></script>
@@ -295,9 +321,11 @@
     ['src/game/aim.js',      function () { return !!CM.gameParts.aim; }],
     ['src/game/bomb.js',     function () { return !!CM.gameParts.bomb; }],
     ['src/game/state.js',    function () { return !!CM.gameParts.state; }],
+    ['src/game/season.js',   function () { return !!CM.gameParts.season; }],
     ['src/game/save.js',     function () { return !!CM.gameParts.save; }],
     ['src/game/chime.js',    function () { return !!CM.gameParts.chime; }],
     ['src/game/game.js',     function () { return f(CM.game.tick); }],
+    ['src/skin.js',          function () { return f(CM.skin.apply); }],
     ['src/art/glass.js',     function () { return !!CM.art.glass; }],
     ['src/art/garnish.js',   function () { return f(CM.art.garnish.citrusWheel); }],
     ['src/art/coin.js',      function () { return f(CM.art.paintCoin); }],
@@ -315,6 +343,7 @@
     ['src/ui/storage.js',    function () { return f(CM.ui.storage.load); }],
     ['src/ui/input.js',      function () { return f(CM.ui.input.attach); }],
     ['src/ui/hud.js',        function () { return f(CM.ui.setHud); }],
+    ['src/ui/collection.js', function () { return f(CM.ui.fillCollection); }],
     ['src/ui/overlays.js',   function () { return f(CM.ui.showOverlay); }],
     ['src/app/loop.js',      function () { return !!CM.app.ctx && f(CM.app.frame); }],
     ['src/app/dispatch.js',  function () { return f(CM.app.dispatch); }],
@@ -326,6 +355,20 @@
     .forEach(function (name, i) {
       CHECKS.push(['src/art/tier' + (i + 1) + '-' + name + '.js', function () { return f(CM.art.tiers[i + 1].paint); }]);
     });
+  // A special look (docs/amendments/winter.md) is checked softly: when one of its files is missing or broken the game
+  // still starts and simply never wears that look (CM.lookBroken, read by src/skin.js); the base look needs none of it.
+  var LOOK_CHECKS = { winter: [
+    ['src/art/winter/kit.js', function () { return f(CM.art.wkit.mug); }],
+    ['src/art/winter/table.js', function () { return f(CM.art.winterScene.paintTable) && f(CM.art.winterScene.paintRoof) && f(CM.art.winterScene.paintRoofLights); }],
+    ['src/art/winter/scene.js', function () { return f(CM.art.winterScene.paintBackground) && f(CM.art.winterScene.paintBackgroundLive) && f(CM.art.winterScene.paintOver); }]
+  ] };
+  ['eierlikoer', 'grog', 'gluehwein', 'weisser-gluehwein', 'heisse-schokolade', 'heisser-aperol', 'eierpunsch', 'feuerzangenbowle', 'gluehweinkessel', 'bratapfelpunsch']
+    .forEach(function (name, i) {
+      LOOK_CHECKS.winter.push(['src/art/winter/tier' + (i + 1) + '-' + name + '.js', function () { return f(CM.art.winter[i + 1].paint); }]);
+    });
+  ['hut', 'tree', 'skyline', 'fir', 'snowman', 'wheel', 'pyramid', 'people', 'lamp'].forEach(function (name) {
+    LOOK_CHECKS.winter.push(['src/art/winter/prop-' + name + '.js', function () { return f(CM.art.wprops[name].paint); }]);
+  });
 
   function showCard(failed) {
     var d = document, body = d.body;
@@ -349,6 +392,14 @@
     if (!ok) failed.push(c[0]);
   });
   if (failed.length) { showCard(failed); return; }
+  Object.keys(LOOK_CHECKS).forEach(function (look) {
+    var bad = [];
+    LOOK_CHECKS[look].forEach(function (c) { var ok = false; try { ok = !!c[1](); } catch (e) { ok = false; } if (!ok) bad.push(c[0]); });
+    if (!bad.length) return;
+    CM.lookBroken = CM.lookBroken || {}; CM.lookBroken[look] = true;
+    if (R.console) R.console.warn('Cocktail Merge: the ' + look + ' look is switched off, missing or broken: ' + bad.join(', '));
+    try { if (CM.skin) CM.skin.apply(null); } catch (e) { /* boot applies it again */ }
+  });
   try { CM.main.boot(); }
   catch (e) {
     if (R.console) R.console.error(e);

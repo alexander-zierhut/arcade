@@ -21,6 +21,7 @@ var path = require('path');
 var url = require('url');
 var chrome = require('./chrome.js');
 var play = require('./play.js');
+var winter = require('./winter.js');
 
 var ROOT = path.resolve(__dirname, '..', '..');
 var PAGE = process.env.SMOKE_PAGE ? path.resolve(process.env.SMOKE_PAGE) : path.join(ROOT, 'index.html');
@@ -149,7 +150,7 @@ async function mainFlow(browser) {
   var context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
   var page = await context.newPage();
   watch(page, 'main', errors);
-  await page.goto(url.pathToFileURL(PAGE).href, { waitUntil: 'load' });
+  await page.goto(url.pathToFileURL(PAGE).href + '?skin=summer', { waitUntil: 'load' });
   if (!(await waitState(page, 'TITLE', 15000))) {
     fail('the game did not reach TITLE within 15 s (state ' + JSON.stringify(await appState(page).catch(function () { return null; })) + ')');
     var bootError = await page.evaluate(function () { return document.body ? document.body.innerText.slice(0, 400) : ''; });
@@ -276,7 +277,7 @@ async function titleCheck(browser, w, h) {
   }, LONG_DEDICATION);
   var page = await context.newPage();
   watch(page, label, errors);
-  await page.goto(url.pathToFileURL(PAGE).href, { waitUntil: 'load' });
+  await page.goto(url.pathToFileURL(PAGE).href + '?skin=summer', { waitUntil: 'load' });
   if (!(await waitState(page, 'TITLE', 15000))) { fail(label + ': did not reach TITLE'); reportErrors(label, errors); await context.close(); return; }
   await sleep(700);
   var play = await findButton(page, /^\s*play\s*$/i) || await findButton(page, /\bplay\b/i);
@@ -312,6 +313,10 @@ async function main() {
     var sizes = [[360, 640], [375, 667], [390, 844], [1920, 1080]];
     for (var i = 0; i < sizes.length; i++) await titleCheck(browser, sizes[i][0], sizes[i][1]);
     await play.run(browser, {
+      ok: ok, fail: fail, sleep: sleep, watch: watch, reportErrors: reportErrors, waitState: waitState, appState: appState,
+      failureCount: function () { return failures.length; }, PAGE: PAGE, ROOT: ROOT
+    });
+    await winter.run(browser, {
       ok: ok, fail: fail, sleep: sleep, watch: watch, reportErrors: reportErrors, waitState: waitState, appState: appState,
       failureCount: function () { return failures.length; }, PAGE: PAGE, ROOT: ROOT
     });

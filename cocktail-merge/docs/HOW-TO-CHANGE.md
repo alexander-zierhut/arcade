@@ -18,6 +18,26 @@ them, update the `<script>` tags in `index.html` and the boot-guard key list nea
 sprite-bounds entries in `TOPA` in `src/art/glass.js` (how tall each painter is). `npm run preview` shows the
 result and fails if a painter paints outside its bounds.
 
+## The winter look
+
+Everything about it is in `docs/amendments/winter.md`. The knobs:
+
+- **When it is on by itself:** `src/config.js` → `LOOKS` → the winter entry's `SEASON` (`FROM` and `TO` as month, day;
+  `FIRST` was the early start of the first winter and can stay). The settings switch "Winter look" overrides it for
+  the winter or summer it is flipped in. `?skin=winter` or `?skin=summer` in the address forces a look,
+  `?today=2026-12-24` sets the date.
+- **Names and colours of the winter drinks:** the same entry's `TIERS`, by tier id (the id of the cocktail a drink
+  replaces; radii and points come from the top-level `TIERS`).
+- **A winter drink's picture:** `src/art/winter/tierN-<name>.js`, a glazed mug built with `kit.mug` (the recipe and the
+  market-outline print are in `src/art/winter/kit.js`). `npm run preview:winter` shows all ten and fails when one
+  paints outside its bounds; raise the painter's `top` when it grew.
+- **The market behind the table:** `src/art/winter/scene.js` (`plan` says what stands where), the props in
+  `src/art/winter/prop-*.js` (`node tests/browser/prop-shot.js src/art/winter/prop-hut.js` shows one), table and roof in
+  `src/art/winter/table.js`, the snow in `scene.js` (`paintSnow`), the page colours in `src/style/winter.css`.
+- **The texts that differ** (win card, toasts, share line, the collection's name): the entry's `TEXT`; what it does not
+  set falls back to the base look's texts in `src/skin.js`.
+- **Another seasonal look** (Easter, say): `docs/amendments/winter.md`, section 7, "Adding another look".
+
 ## Difficulty
 
 Three tables (DESIGN 2.13): **Easy** (the former Relaxed), **Normal** (the former Standard) and **Hard** (Normal plus the
@@ -89,6 +109,7 @@ Markup in `index.html`, styles in `src/style/overlays.css` (title, cards, sheets
 | Rules and numbers | `npm test` |
 | The real page boots and plays | `npm run test:browser` |
 | How the cocktails look | `npm run preview` → `docs/preview/cocktails.png` |
+| How the winter drinks look | `npm run preview:winter` → `docs/preview/winter-drinks.png` |
 | Difficulty | `node tests/tune.js --seeds 200` |
 | Performance on a device | Settings → Export debug report, then read the JSON (frame times, work per frame); `CM.render.debugStatic()` in the console shows whether the static scene canvas is in use |
 | Live tinkering | `python3 -m http.server 8765` then open `preview.html` / `play-dev.html` / `index.html` |

@@ -16,6 +16,7 @@
   function cfg(name, d) { return (CM.config && CM.config[name]) || d; }
   function KEY() { return cfg('STORAGE_KEY', 'cocktailMerge.v1'); }
   function RUN_KEY() { return cfg('RUN_KEY', 'cocktailMerge.v1.run'); }
+  function LOOKS_KEY() { return cfg('LOOKS_KEY', 'cocktailMerge.v1.looks'); }
   function warnOnce(msg, e) {
     if (warned[msg]) return;
     warned[msg] = true;
@@ -53,12 +54,14 @@
   // Fallbacks used only when CM.game is missing (keeps this file testable on its own, e.g. ui-check).
   function fallbackNormalize(raw) {
     var o = parse(raw), s = { v: 1, best: 0, bestTier: 1, muted: false, ambience: false, music: true, showNumbers: false,
-      relaxed: true, lowGfx: false, wins: 0, discovered: 0, mode: 'easy', bests: { easy: 0, normal: 0, hard: 0 } };
+      relaxed: true, lowGfx: false, wins: 0, discovered: 0, look: null, looks: {}, mode: 'easy', bests: { easy: 0, normal: 0, hard: 0 } };
     if (!o || typeof o !== 'object') return s;
     ['best', 'wins'].forEach(function (k) { if (typeof o[k] === 'number' && o[k] >= 0 && Math.floor(o[k]) === o[k]) s[k] = o[k]; });
     if (o.bestTier >= 1 && o.bestTier <= 10 && Math.floor(o.bestTier) === o.bestTier) s.bestTier = o.bestTier;
     ['muted', 'ambience', 'music', 'showNumbers', 'relaxed', 'lowGfx'].forEach(function (k) { if (typeof o[k] === 'boolean') s[k] = o[k]; });
     if (typeof o.discovered === 'number' && o.discovered >= 0) s.discovered = (o.discovered >>> 0) & 0x3FF;
+    if (o.looks && typeof o.looks === 'object') s.looks = o.looks;
+    if (o.look && typeof o.look.look === 'string' && typeof o.look.p === 'string') s.look = { look: o.look.look, p: o.look.p };
     if (o.mode === 'easy' || o.mode === 'normal' || o.mode === 'hard') s.mode = o.mode; else if (o.relaxed === false) s.mode = 'normal';
     if (o.bests && typeof o.bests === 'object') ['easy', 'normal', 'hard'].forEach(function (k) { if (typeof o.bests[k] === 'number' && o.bests[k] >= 0) s.bests[k] = o.bests[k]; });
     if (s.best > Math.max(s.bests.easy, s.bests.normal, s.bests.hard)) s.bests[s.mode] = s.best;
@@ -81,7 +84,7 @@
       var a = normalize(stored), b = normalize(next);
       m = { v: 1, best: Math.max(a.best, b.best), bestTier: Math.max(a.bestTier, b.bestTier), muted: b.muted,
         ambience: b.ambience, showNumbers: b.showNumbers, relaxed: b.relaxed, mode: b.mode, wins: Math.max(a.wins, b.wins),
-        discovered: (a.discovered | b.discovered) & 0x3FF, bests: { easy: Math.max(a.bests.easy, b.bests.easy),
+        discovered: (a.discovered | b.discovered) & 0x3FF, look: b.look, looks: b.looks, bests: { easy: Math.max(a.bests.easy, b.bests.easy),
         normal: Math.max(a.bests.normal, b.bests.normal), hard: Math.max(a.bests.hard, b.bests.hard) } };
     }
     // music is a setting: it takes `next` (like muted / ambience), else keeps the stored value.
@@ -90,13 +93,28 @@
     return m;
   }
 
+  // The special looks' collections, wins and the chosen look (1.3.0) live under their own key. A tab that still
+  // runs an older version rewrites the save field by field and would drop fields it does not know; it never touches
+  // this key, so a winter collection survives it. In memory they are part of the save (save.look, save.looks).
+  function withLooks(raw) {
+    var o = parse(raw), L = parse(getRaw(LOOKS_KEY()));
+    if (!L || typeof L !== 'object') return raw;
+    if (!o || typeof o !== 'object' || Array.isArray(o)) o = {};
+    o.look = L.look; o.looks = L.looks;
+    return o;
+  }
+
   /** load() -> Save: the stored settings and records, normalised (defaults when nothing is stored). */
-  function load() { return normalize(getRaw(KEY())); }
+  function load() { return normalize(withLooks(getRaw(KEY()))); }
 
   /** save(next) -> Save: merges with the stored value (best/wins/bestTier max, discovered OR) and writes. */
   function save(next) {
-    var merged = merge(load(), next || {});
-    try { setRaw(KEY(), JSON.stringify(merged)); } catch (e) { warnOnce('save failed', e); }
+    var merged = merge(load(), next || {}), main = {}, k;
+    for (k in merged) if (Object.prototype.hasOwnProperty.call(merged, k) && k !== 'look' && k !== 'looks') main[k] = merged[k];
+    try {
+      setRaw(KEY(), JSON.stringify(main));
+      setRaw(LOOKS_KEY(), JSON.stringify({ v: 1, look: merged.look || null, looks: merged.looks || {} }));
+    } catch (e) { warnOnce('save failed', e); }
     return merged;
   }
 
