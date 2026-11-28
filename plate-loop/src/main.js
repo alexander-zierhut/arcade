@@ -158,6 +158,7 @@
     var id = Math.max(1, Math.floor(Number(arg) || 1));
     var level = pickLevel(id);
     if (!level) { warnOnce('level' + id, 'level ' + id + ' is not available (PlateLoop.levels)'); return false; }
+    huntStop(); searchToken++;                             // an endless search still running must not start its level inside this run
     app.mode = 'level'; app.tier = level.tier; app.noLuck = false; app.streak = 0;
     return startRound(level);
   }
@@ -409,7 +410,7 @@
         PL.screens.setPill({ mode: 'endless', difficulty: app.difficulty, tier: app.tier, streak: app.streak });
         lastEnd.data = { mode: 'endless', difficulty: app.difficulty, tier: app.tier, streak: app.streak, code: app.code, hard: level.hard };
       } else {
-        if (s) s.cleared(level.id);
+        if (s && pickLevel(level.id) === level) s.cleared(level.id);   // only a level of the fixed sequence moves the progress (an endless level's id is its seed)
         lastEnd.data = { mode: 'level', level: level.id, hard: level.hard };
       }
       PL.screens.show('win', lastEnd.data);
@@ -570,6 +571,14 @@
     }
     root.setTimeout(end, 2500);
   }
+  /** levelInAddress(): ?level=501 sets the progress to that level (1 to the last level); null when absent or out of range. */
+  function levelInAddress() {
+    try {
+      var m = /[?&#]level=(\d{1,6})(?:[&#]|$)/.exec(root.location.search + root.location.hash), n = m ? Number(m[1]) : 0;
+      return n >= 1 && n <= levelsTotal() ? n : null;
+    } catch (e) { return null; }
+  }
+  function cleanAddress() { try { if (root.history && root.history.replaceState) root.history.replaceState(null, '', root.location.pathname); } catch (e) { /* file:// */ } }
   function codeInAddress() {
     try {
       var m = /[?&#]code=([^&#]+)/.exec(root.location.search + root.location.hash);
@@ -581,12 +590,17 @@
     var a = app.assets, code;
     if (!a || !Array.isArray(a.failed)) { a = app.assets = a || {}; if (!Array.isArray(a.failed)) a.failed = []; }
     st = 'TITLE';
+    try {
+      var want = levelInAddress();
+      if (want && save()) { save().patch({ level: want }); cleanAddress(); }
+      else if (save() && save().repair(levelsTotal())) warnOnce('repaired', 'the saved level was beyond the levels: set back to the last level that was started');
+    } catch (e) { /* storage */ }
     PL.screens.show('title');
     try { if (Arcade) Arcade.ready(); } catch (e) { /* no kit */ }
     try { if (save() && save().migrated()) warnOnce('migrated', 'save from the first beta: level number kept, levels rebuilt'); } catch (e) { /* storage */ }
     code = codeInAddress();
     if (code && PL.generator && PL.generator.decodeCode(code)) {
-      try { if (root.history && root.history.replaceState) root.history.replaceState(null, '', root.location.pathname); } catch (e) { /* file:// */ }
+      cleanAddress();
       if (!playCode(code)) toast(t('code_bad'));
     }
   }

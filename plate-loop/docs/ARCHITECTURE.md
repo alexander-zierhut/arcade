@@ -54,7 +54,7 @@ engine state; the scene only reads the sim. `src/config.js` is loaded first by e
 | `src/ui/input.js` | pointer events on the canvas to `scene.hit` to `onTap(boxIndex)`; taps only (short, little movement, single touch) |
 | `src/ui/screens.js` | static markup in `index.html` filled and wired here: title, endless chooser (ten difficulties, forced no-luck, the code field), how-to cards, pause, settings (sound, graphics, belt, kit rows), win and lose cards (the level code to copy, the lose text per reason), level pill, free-slot counter (`setSlots`); calls `Arcade.screen` and `Arcade.share.set` |
 | `src/audio/audio.js` | Web Audio synthesis, one voice per sound name, quieter in low-perf mode |
-| `src/main.js` | boot (`?code=` in the address starts that level), state machine, rAF loop, rounds, endless (the search in a Web Worker with a progress label, or inline), level codes, `setPlain` / `setBelt`; exports `PL.app` |
+| `src/main.js` | boot (`?code=` in the address starts that level, `?level=` sets the progress, a save beyond the levels is repaired), state machine, rAF loop, rounds, endless (the search in a Web Worker with a progress label, or inline), level codes, `setPlain` / `setBelt`; exports `PL.app` |
 | `src/style.css` | all styling; the `--arcade-*` variables theme the kit's cards |
 
 `index.html` loads the kit, `news.js`, `Arcade.init`, then `src/` in the order: config, engine, gen, levels, render,

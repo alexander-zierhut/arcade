@@ -28,7 +28,7 @@ plain graphics and a stream belt; 0.2.3 added levels 501-750. A ready game must 
   forced from 9 on; hardness is measured on players who look 0 to 16 moves ahead, the hunt lets you pick; the
   score is the streak of cleared generated levels). The generator searches up to 20 s for a level of the wanted
   hardness (a Web Worker); every generated level has a code (`L7-ABCDE`, flags for mechanics switched off, e.g.
-  `L9nk-…`) that loads the same level for anyone, also as `?code=` in the address. "Advanced" in the chooser switches
+  `L9nk-…`) that loads the same level for anyone, also as `?code=` in the address (`?level=501` in the address sets the progress of the fixed levels). "Advanced" in the chooser switches
   mechanics on and off and runs a hunt: searching without end, the hardest kept, play it whenever you like.
 - Looks: sushi or plain graphics (flat colour cubes), plates or a particle stream on the belt (settings).
 

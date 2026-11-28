@@ -127,6 +127,16 @@
     },
     /** migrated(): true once, when the save comes from the first beta's levels; marks the save as current. */
     migrated: function () { var s = load(); if (s.levelsVersion >= LEVELS_VERSION) return false; s.levelsVersion = LEVELS_VERSION; persist(); return true; },
+    /** repair(total): a level beyond total + 1 cannot come from playing (0.2.2 and older could count a won endless level
+     *  as a fixed one, its id is its seed). The level becomes the highest fixed level that was ever started, and the
+     *  attempts of ids that are no levels go. True when something was repaired. */
+    repair: function (total) {
+      var s = load(), top = 1, id;
+      if (!(total >= 1) || s.level <= total + 1) return false;
+      for (id in s.attempts) { if (Number(id) >= 1 && Number(id) <= total) { if (Number(id) > top) top = Number(id); } else delete s.attempts[id]; }
+      s.level = top; persist();
+      return true;
+    },
     reload: function () { cache = null; return save.get(); },
     defaults: defaults, clean: clean, LEVELS_VERSION: LEVELS_VERSION
   };

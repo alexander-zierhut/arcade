@@ -118,7 +118,7 @@
     var doc = root.document;
     if (!doc) return;
     var scope = rootEl || doc;
-    var v = (PL.config && PL.config.VERSION) || '0.2.3';
+    var v = (PL.config && PL.config.VERSION) || '0.2.4';
     var nodes = scope.querySelectorAll('[data-i18n],[data-i18n-aria],[data-i18n-title]');
     for (var i = 0; i < nodes.length; i++) {
       var n = nodes[i], k = n.getAttribute('data-i18n');

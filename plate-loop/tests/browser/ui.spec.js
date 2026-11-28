@@ -807,6 +807,41 @@ async function scenarioMain(browser, base) {
     return eq(await page.evaluate(function () { return window.PlateLoop.app.level.id; }), 3);
   });
 
+  // ---- progress: only fixed levels move it, a broken save is repaired, ?level= sets it
+  await ck('progress: an endless search still running when a fixed level starts does not swap its level in', async function () {
+    await page.evaluate(function () {
+      var A = window.PlateLoop.app;
+      A.toTitle();
+      document.querySelector('#btn-endless').click();
+      document.querySelector('#modes-start').click();       // the search runs in the worker
+      document.querySelector('#modes-back').click();
+      A.start(1);                                           // Play before the search returns
+    });
+    await page.waitForFunction(function () { var b = document.querySelector('#modes-start'); return b && !b.disabled; }, null, { timeout: 30000 });
+    await page.waitForTimeout(300);
+    var r = await page.evaluate(function () { var A = window.PlateLoop.app; return { mode: A.mode, id: A.level && A.level.id }; });
+    return r.mode === 'level' && r.id === 1 ? true : 'playing ' + JSON.stringify(r);
+  });
+  await ck('progress: a saved level beyond the levels goes back to the highest level that was started', async function () {
+    await page.evaluate(function () {
+      var s = JSON.parse(localStorage.getItem('plateLoop.save'));
+      s.level = 987654322; s.attempts = { '3': 2, '412': 1, '987654321': 1 };
+      localStorage.setItem('plateLoop.save', JSON.stringify(s));
+    });
+    await loadGame(P, true);
+    var s = await saveOf(page);
+    return s.level === 412 && !s.attempts['987654321'] && s.attempts['412'] === 1 ? true : 'level ' + s.level + ', attempts ' + JSON.stringify(s.attempts);
+  });
+  await ck('progress: ?level=501 sets the level and leaves the address clean, ?level=751 changes nothing', async function () {
+    await page.goto(P.base + '?level=501');
+    await page.waitForFunction(function () { return window.PlateLoop && window.PlateLoop.app && window.PlateLoop.app.state === 'TITLE'; }, null, { timeout: 15000 });
+    var s = await saveOf(page), label = await text(page, '#play-label'), q = await page.evaluate(function () { return location.search; });
+    if (s.level !== 501 || q !== '' || label !== await str(page, 'en', 'play_continue', { n: 501 })) return 'level ' + s.level + ', search "' + q + '", label ' + label;
+    await page.goto(P.base + '?level=751');
+    await page.waitForFunction(function () { return window.PlateLoop && window.PlateLoop.app && window.PlateLoop.app.state === 'TITLE'; }, null, { timeout: 15000 });
+    return eq((await saveOf(page)).level, 501, 'save.level after ?level=751');
+  });
+
   // ---- the whole session
   await ck('storage: every localStorage key starts with "plateLoop." or "arcade."', async function () {
     var keys = await page.evaluate(function () { return Object.keys(localStorage); });
